@@ -2,6 +2,14 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-009 — Stabila documentation
+
+On 2026-12-28 work started on `main` at `0082bc2`, four local commits ahead of `origin/main`. The only pre-existing change was the user's untracked `data/` directory. Keep that CSV and metadata outside the documentation commit.
+
+[TSK-016](ROADMAP.md) covers the README and project documentation. The methodology and decision records were prepared in parallel and checked against the same [annual example](../README.md#annual-stabila-values). See [verification](DEVELOPMENT.md#stabila-example-verification) for the calculation and checks. The user approved the design and requested documentation. The user subsequently approved the documentation commit and a push of all five commits covering TSK-012 through TSK-016 to `origin/main` for this task.
+
+TSK-017 and TSK-018 remain planned. Until implementation, use [the explicit CSV path and local example](../README.md#prepare-a-stabila-input-file). The current CLI version and defaults are unchanged.
+
 ## HAM-008 — Git checkpoint
 
 On 2026-12-28 the checkout on `main` at `f1cca2c` was clean before this work. The [changelog](CHANGELOG.md) lists the four changes separately. TSK-012 and TSK-013 cover test consolidation and Git documentation. TSK-014 covers the request timeout and DEB-005 verification. TSK-015 fixes cleanup inventory on filesystems with stale directory listings. All 53 tests and [verification checks](DEVELOPMENT.md#repository-verification) passed. The original snapshots and existing user output are unchanged.

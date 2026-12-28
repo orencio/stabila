@@ -139,3 +139,26 @@ The checks matched the SHA-256 receipts to the downloaded responses, verified th
 | 1999 | 12 | 12 | 49.703961 | 4,544,253.083 | 80.798 | 111.925498 |
 
 The 1999 amount matched the 1998 retained amount multiplied by the euro-area real GDP growth factor and divided by the euro-area M3 index growth factor. Of 52 rows, 51 had monetary estimates. Only 2026 was pending, with ten months in both ECB series. These checks resolve [DEB-005](TECHNICAL_DEBT.md). The [methodological limitations](METHODOLOGY.md) still apply.
+
+## Stabila example verification
+
+The [README examples](../README.md#annual-stabila-values) use the local `data/depreciation.csv` generated on 2026-12-28 at 15:46:35 UTC by version `0.2.1+m0`. The companion metadata reports a 1975 base, EUR 1,000, model `monetary`, end year 2026 and no warnings. The CSV SHA-256 was `198f8800153023a60e2aec5c47a82b95bd2ff7569863e457e9a62257c0fc35c8`. The input pair belongs to the user and is outside the source archive. The bundled reference captures omit 2000.
+
+To reproduce the check, use a separate project copy with a fresh `data/` directory. For this verification the isolated copy at `tmp/stabila-docs-check/` contained `depreciation.py`, `VERSION` and the runtime `lib/` package. The sibling `tmp/cache_depreciation/` contained the matching raw responses and receipts. Run from the isolated copy only. An existing CSV and metadata at the destination would be overwritten.
+
+```bash
+python -B depreciation.py --base-year 1975 --end-year 2026 --model monetary --output data/depreciation.csv --offline --cache-dir ../cache_depreciation
+```
+
+From the original checkout root, compare the CSV and run the repository checks.
+
+```bash
+cmp data/depreciation.csv tmp/stabila-docs-check/data/depreciation.csv
+python -B util/verify_project.py
+python -B -m unittest discover -s tests
+git diff --check
+```
+
+The offline replay produced a byte-identical CSV. The online download example was checked via that replay to preserve the original inputs. A fresh online run can produce revised data. The [README Python example](../README.md#calculate-stb-from-the-csv) returned exactly 1,000 STB for EUR 1,000 in 2000 and 390.25 STB in 2025. The reverse query returned EUR 2,562.46 for 1,000 STB in 2025. The example rejected the blank 2026 index. Decimal arithmetic confirmed all ten table rows, the three product prices and round trips for all 51 available years.
+
+These are checks of the documented formulas and existing data producer. The planned converter and default path change are tracked separately in [TSK-017 and TSK-018](ROADMAP.md).

@@ -2,6 +2,8 @@
 
 ## Unreleased — 2026-12-28
 
+- **TSK-016 / REQ-014–018** Document the Stabila reference unit, EUR 1,000 examples, calculation from a local CSV and planned workflow in the README, methodology and architecture. Record DEC-006 and DEC-007, requirements, verification and follow-up work. Documentation only. The CLI, default paths, version and user data are unchanged.
+
 - **TSK-012** Consolidate the redundant Spanish test module into `tests/test_depreciation.py`. Restore unittest discovery and preserve checks for flags, provenance, weights and paths.
 - **TSK-013** Update the requirements, roadmap, handoff and development guide to distinguish earlier ZIP deliveries from the Git checkout.
 - **TSK-014 / DEB-005** Increase the CLI request timeout from 25 to 60 seconds per attempt in `depreciation.py` and test explicit overrides. Advance `VERSION` to `0.2.1+m0`. Record the live ECB overlap in the README, methodology, development guide, debt register and historical example guide. Slow requests may wait longer. Calculations, output schema and retry count are unchanged.

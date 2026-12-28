@@ -29,6 +29,26 @@ For cross-regime runs, for each year t beyond the chosen base year b, let `R(k,t
 
 This quantity is the value of the original unchanged nominal amount, **not** the amount needed in year t to maintain purchasing power, which would instead be `A_b × F_(model,t)`. A 1% annual loss of value compounds EUR 1,000 into EUR 990 and then EUR 980.10. A 1% annual cost increase instead leaves `1000/1.01 = 990.099...` for the first year. The base amount and index retain their nominal values in the base year; the annual change there is undefined and cumulative change is zero. Intermediate factors are not rounded.
 
+### Stabila conversion
+
+**One Stabila (STB, symbol S̅) represents the modelled value of one euro in 2000.** This annual reference unit fixes the comparison year independently of the download settings. See [REQ-014 through REQ-016](REQUIREMENTS.md) and [DEC-006](decisions/DEC-006/DEC-006.md).
+
+Let `I_t` be the retained-value index in `monetary_index_base100` for year t. The annual quote `Q_t` gives the number of euros in year t equivalent to one STB. Here the subscripted quote is distinct from real output Q in the quantity identity.
+
+| Quantity | Calculation | Unit |
+| --- | --- | --- |
+| Annual quote | `Q_t = I_2000 / I_t` | EUR per STB |
+| Value of a nominal euro amount | `STB = EUR_t / Q_t = EUR_t × I_t / I_2000` | STB |
+| Nominal amount for a fixed value | `EUR_t = STB × Q_t = STB × I_2000 / I_t` | EUR in year t |
+
+Use both indices from the same `data/depreciation.csv` snapshot and check its companion metadata for coverage and revisions. The download amount never enters the index. Changing the download base year leaves the ratio unchanged when both years remain available and the same observations and monetary links apply. Rebasing then multiplies both indices by the same positive factor, which cancels in the ratio. Export precision can cause small differences between runs. Use all available digits and round only the final displayed result.
+
+Both indices must be finite and strictly positive. If the 2000 index is missing or invalid, all quotes and conversions are unavailable. If only the target year's index is unusable, its quote and both conversions are unavailable. Preserve gaps, including those caused by missing links across regimes. Never interpolate, carry forward a quote or substitute another model.
+
+In 2000, `Q_2000 = 1` exactly, so EUR 1,000 equals 1,000 STB. In the [annual example](../README.md#annual-stabila-values), `Q_2025 = 11.09267076 / 4.328912387 ≈ 2.56246137` EUR per STB. In 2025, EUR 1,000 therefore represents about **390.25 STB**, while **1,000 STB** requires about **EUR 2,562.46**. For years before 1999, the euro amounts follow the peseta convention in Section 1.
+
+A price stays constant in STB when its nominal euro price changes in proportion to `Q_t`. For positive prices `P_a` and `P_b` in euros, the percentage change in STB is `100 × ((P_b / Q_b) / (P_a / Q_a) − 1)`. A rise in STB indicates that the item became more expensive relative to the monetary benchmark. Converting two prices from the same year preserves their ratio because both are divided by the same quote. The benchmark inherits the constant-velocity assumption and the change in monetary geography. It cannot guarantee a fixed shopping basket or measure a household's cost of living.
+
 ### Linking the Spanish and euro-area regimes
 
 - Through 1998: calculate the annual monetary cost factor as Spanish M3-stock growth divided by Spanish real GDP growth. Monetary stocks are averages of 12 monthly observations; GDP is annual.

@@ -1,6 +1,6 @@
 # Roadmap
 
-TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-008](HANDOUT.md#ham-008--git-checkpoint). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
+TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-009](HANDOUT.md#ham-009--stabila-documentation). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
 
 | ID | Priority | Effort | Task | Dependencies | State | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -19,3 +19,6 @@ TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For th
 | TSK-013 | medium | low | Separate Git development instructions from ZIP history. | TSK-011 | complete | [HAM-008](HANDOUT.md#ham-008--git-checkpoint), project verifier and Git checks. |
 | TSK-014 | high | medium | Allow 60 seconds per request by default and verify the ECB overlap. | TSK-007 | complete | [Live check and replay](DEVELOPMENT.md#ecb-bridge-verification), default and override regression, DEB-005 resolved. |
 | TSK-015 | medium | medium | Reopen the pinned workspace for an up-to-date inventory at sealing. | TSK-004 | complete | Five failures reproduced before correction. All 15 cleanup tests passed after correction. |
+| TSK-016 | high | medium | Document the Stabila definition, annual examples and data workflow. | TSK-014 | complete | [DEC-006](decisions/DEC-006/DEC-006.md), [DEC-007](decisions/DEC-007/DEC-007.md), [example verification](DEVELOPMENT.md#stabila-example-verification). |
+| TSK-017 | high | medium | Make `data/depreciation.csv` the default CSV destination under REQ-017. | TSK-016 | planned | Verify explicit paths, metadata placement, JSON and cache compatibility. Document the default path change before release. |
+| TSK-018 | high | high | Implement the annual conversion library, CLI and derived table under REQ-014–016 and REQ-018. | TSK-016 | planned | Test the anchor, both directions, different download bases, missing indices and comparisons using the [reference values](../README.md#annual-stabila-values). |

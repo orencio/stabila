@@ -1,8 +1,81 @@
-# Euro and peseta monetary depreciation
+# Stabila
 
-A Python CLI estimating how much economic value an unchanged nominal amount retains each year, for inclusive annual ranges from 1975 to the current year. Its default base is EUR 1,000 in 2008.
+**One Stabila (STB, symbol S̅) represents the modelled value of one euro in 2000.** Stabila is an annual unit of account for comparing prices, wages and savings across years. In 2000, EUR 1,000 equals exactly 1,000 STB. In the 2025 example below, the same nominal EUR 1,000 represents 390.25 STB.
 
-The default monetary scenario uses growth of broad money (M3) relative to real GDP, assuming constant money velocity: Spain through 1998, then the euro area from 1999. It is a theoretical estimate of monetary depreciation, **not measured consumer inflation**. Separate comparisons use a Spanish national CPI, harmonised consumer price indices (HICP), national-accounts deflators and uncorrected growth in the monetary measure.
+The project uses the growth of broad money (M3) relative to real GDP, assuming constant money velocity. It uses Spanish data through 1998 and euro-area data from 1999. Stability means constant value **under this monetary model**. Individual prices and the purchasing power of a particular household can follow different paths.
+
+**Available today** — [Generate the annual data](#quick-start) with `depreciation.py` and [calculate STB from the CSV](#calculate-stb-from-the-csv). The [approved design](docs/ARCHITECTURE.md#stabila-workflow) includes a dedicated converter and a new default CSV location. Both are pending implementation.
+
+## Annual Stabila values
+
+Read each row in two directions. The third column holds the euro amount fixed. The last column holds the Stabila amount fixed.
+
+| Year | EUR per 1 STB | STB for EUR 1,000 | EUR for 1,000 STB |
+| ---: | ---: | ---: | ---: |
+| 1975 | 0.110927 | 9,014.96 | 110.93 |
+| 1999 | 0.991076 | 1,009.00 | 991.08 |
+| **2000** | **1.000000** | **1,000.00** | **1,000.00** |
+| 2008 | 1.594813 | 627.03 | 1,594.81 |
+| 2010 | 1.690258 | 591.63 | 1,690.26 |
+| 2015 | 1.850246 | 540.47 | 1,850.25 |
+| 2020 | 2.382787 | 419.68 | 2,382.79 |
+| 2024 | 2.509901 | 398.42 | 2,509.90 |
+| 2025 | 2.562461 | 390.25 | 2,562.46 |
+| 2026 | Pending | Pending | Pending |
+
+These selected years come from the [28 December 2026 calculation](docs/DEVELOPMENT.md#stabila-example-verification). The 1975 row uses retrospective euro equivalents at 166.386 pesetas per euro. Only ten months of M3 were available for 2026. A later download may revise the figures. Quotes are displayed to six decimal places and amounts to two. Each amount uses the full index values in the CSV.
+
+### Did a product become more expensive?
+
+Consider a product priced at EUR 100 in 2000. Its reference value was 100 STB.
+
+| Price in 2025 | Value in 2025 | Change since 2000 in STB |
+| ---: | ---: | ---: |
+| EUR 200.00 | 78.05 STB | −21.95% |
+| EUR 256.25 | 100.00 STB | Approximately zero |
+| EUR 300.00 | 117.07 STB | +17.07% |
+
+At EUR 200 the nominal price doubled, yet the product cost fewer STB. The middle row illustrates a price that kept pace with monetary depreciation to the displayed precision. To compare any two years, convert each price using its own year before calculating the percentage change.
+
+The choice of measure matters. In the same data, the Spanish national CPI gives a 2025 cost of about EUR 1.78 for the consumption represented by EUR 1 in 2000. The monetary model gives EUR 2.56 per STB. The project keeps CPI, HICP, deflators and gross M3 as [separate comparisons](#models). See [why the monetary model defines STB](docs/decisions/DEC-006/DEC-006.md).
+
+### Calculate STB from the CSV
+
+Let `I_t` be the `monetary_index_base100` value for year `t`. Read **both years from one file**. The index measures value retained, so a lower index means more euros are needed to equal one STB. The column `model_index_base100` depends on the selected CLI model and may describe a different measure.
+
+| Question | Calculation |
+| --- | --- |
+| How many euros equal one STB in year t? | `Q_t = I_2000 / I_t` |
+| How many STB does an amount in euros represent? | `STB = EUR / Q_t` |
+| How many euros represent a given STB amount? | `EUR = STB × Q_t` |
+
+For 2025 the quote is `11.09267076 / 4.328912387 ≈ 2.562461` EUR per STB. For 2000 the two indices are identical, so the quote is exactly one. The CSV's base year sets the index scale. The year 2000 fixes the meaning of STB. See the [derivation and availability rules](docs/METHODOLOGY.md#stabila-conversion).
+
+If you already have `data/depreciation.csv`, this Python example reads it locally without downloading or writing anything. Set `year` to the desired year.
+
+```python
+import csv
+from decimal import Decimal
+
+year = 2025
+indices = {}
+with open("data/depreciation.csv", encoding="utf-8-sig", newline="") as source:
+    for row in csv.DictReader(source, delimiter=";"):
+        key = int(row["year"])
+        if key in indices:
+            raise ValueError(f"Duplicate year {key}")
+        value = row["monetary_index_base100"].strip().replace(",", ".")
+        indices[key] = Decimal(value) if value else None
+
+for key in (2000, year):
+    index = indices.get(key)
+    if index is None or not index.is_finite() or index <= 0:
+        raise ValueError(f"No usable monetary index for {key}")
+
+quote = indices[2000] / indices[year]
+print(f"EUR 1,000 in {year} = {1000 / quote:,.2f} STB")
+print(f"1,000 STB in {year} = EUR {1000 * quote:,.2f}")
+```
 
 ## Requirements
 
@@ -20,7 +93,19 @@ python depreciation.py --help
 python depreciation.py --version
 ```
 
-Generate a monetary estimate of the value retained by EUR 1,000 from 1975 through 2026:
+### Prepare a Stabila input file
+
+Skip this step if you already have the desired data. The command below **replaces the CSV and its companion metadata** at the specified destination. Use a fresh path with `--output` to keep an earlier snapshot.
+
+```bash
+python depreciation.py --base-year 1975 --end-year 2026 --model monetary --output data/depreciation.csv
+```
+
+Keep `data/depreciation.csv.metadata.json` with the CSV to trace the source queries, dates, version and warnings. Review the monetary index for each required year. A blank index means the quote is unavailable. Neither bundled example includes 2000.
+
+### Run the depreciation CLI
+
+The default base is EUR 1,000 in 2008. For STB conversions, choose a range covering **both 2000 and the valuation year**. For example, the following command writes the full 1975–2026 estimate using decimal commas to the current default location.
 
 ```bash
 python depreciation.py --base-year 1975 --end-year 2026 --base-amount 1000 --decimal-comma

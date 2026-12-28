@@ -13,7 +13,27 @@ Single-process Python 3.10+ standard-library CLI (`depreciation.py`) with public
 5. The model layer compares M3 and real output in the correct monetary area, links annual cost factors across the historical boundary, inverts the cumulative factor for retained value, and computes independent price/deflator and gross M3 contrasts. Growth uses comparable source/area denominators, not raw cross-area ratios. The 1999 overlap is a source requirement, not evidence that the euro was Spain's legal currency in 1998. See [DEC-004](decisions/DEC-004/DEC-004.md) and [DEC-005](decisions/DEC-005/DEC-005.md).
 6. Output is semicolon CSV (optional decimal comma, 10 significant digits) or JSON, with companion metadata recording source receipts, model definitions and availability. Generated files remain under `target/` and `tmp/` by default; `--output` and `--cache-dir` allow caller-chosen paths.
 
-The informative flow diagram is in [README](../README.md); no additional diagram introduces requirements. No PlantUML diagrams were needed for this simple structure.
+## Stabila workflow
+
+[REQ-014 through REQ-018](REQUIREMENTS.md#approved-stabila-design) define the approved extension. Only the data producer exists today. The [README](../README.md#prepare-a-stabila-input-file) shows how to select the intended input path explicitly.
+
+| Stage | Responsibility | Availability |
+| --- | --- | --- |
+| `depreciation.py` | Retrieve and validate observations, build annual monetary indices and record source provenance. | Available. The default CSV still goes to `target/depreciation.csv`. |
+| `data/depreciation.csv` and `data/depreciation.csv.metadata.json` | Keep one local calculation and its provenance together for repeated queries. | Available through `--output`. The new default is pending. |
+| `lib/stabila.py` | Read annual indices and apply the [Stabila conversion](METHODOLOGY.md#stabila-conversion) in both directions. | Planned. |
+| `stabila.py` | Take a year and an amount in EUR or STB and report the equivalent in the other unit. | Planned. |
+| `target/stabila.csv` | Store the annual conversion table derived from the same input. | Planned. |
+
+The intended query forms are `python stabila.py --year 2025 --eur 1000` and `python stabila.py --year 2025 --stb 1000`. These examples describe the future interface. The [working Python example](../README.md#calculate-stb-from-the-csv) can be used today.
+
+### Data boundaries
+
+- **Producer.** Keep the raw HTTP responses under the existing cache path. Finish writing both the annual CSV and its metadata before starting downstream work. The producer currently writes the files separately.
+- **Reader.** Use `year` to locate the anchor and target observations and `monetary_index_base100` for their values. In a file exported with another primary model, `data_status` and the metadata's `pending_years` refer to that model. Inspect the monetary column itself. Handle the UTF-8 byte-order mark, semicolon separator and optional decimal comma.
+- **Refresh.** Use one snapshot for the full comparison. Regenerate derived amounts after replacing the input. Preserve the previous pair separately when a past result must remain reproducible. A converter can work offline even when the provider cache is absent.
+
+[DEC-006](decisions/DEC-006/DEC-006.md) defines the benchmark. [DEC-007](decisions/DEC-007/DEC-007.md) explains why retrieval and conversion have separate entry points.
 
 ## Boundaries
 
@@ -22,6 +42,7 @@ The informative flow diagram is in [README](../README.md); no additional diagram
 | `depreciation.py`, `lib/`, `VERSION`, `requirements.txt` | Runtime code, version and dependency declaration. |
 | `tests/` | Standard-library regression/CLI, provider and cleanup tests; synthetic observations unless a fixture is explicitly marked as captured data. |
 | `util/` | Reusable development utility; never part of monetary output. |
+| `data/` | Local input for subsequent calculations. Outside the source ZIP and cleanup utility scopes. |
 | `examples/` | Explicitly documented reference captures and provenance, not runtime-generated cache. |
 | `docs/evidence/previous-package/` | Unchanged original documentation, not the current authoritative English methodology. |
 | `tmp/`, `target/`, `bin/` | Ignored local/generated directories and files. |
