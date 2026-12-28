@@ -475,7 +475,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--decimal-comma", action="store_true", help="Use decimal commas in CSV (useful for spreadsheet software with a decimal-comma locale).")
     p.add_argument("--cache-dir", type=Path, default=PROJECT_ROOT / "tmp" / "cache_depreciation", help="Directory for original responses and SHA-256 hashes (default: tmp/cache_depreciation next to this script).")
     p.add_argument("--offline", action="store_true", help="Use only cached responses for the same year range, without internet access.")
-    p.add_argument("--timeout", type=float, default=25.0, help="Request timeout in seconds (default: 25).")
+    p.add_argument("--timeout", type=float, default=60.0, help="Request timeout in seconds (default: %(default)g).")
     p.add_argument("--retries", type=int, default=1, help="Additional retries for transient failures (default: 1).")
     p.add_argument("--strict", action="store_true", help="Also fail if an applicable comparison source is unavailable or a past year is missing for the selected model. Older modern-only offline caches may omit optional CPI data.")
     return p

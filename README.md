@@ -8,7 +8,7 @@ The default monetary scenario uses growth of broad money (M3) relative to real G
 
 - Python 3.10 or later (standard library only; no external packages to install).
 - Internet access for the ECB, Eurostat, World Bank and historical IMF data via FRED, or matching cached responses for offline use.
-- Extract the complete project and run the entry point `depreciation.py`. Keep the `lib/` package, including `lib/historical_sources.py`, alongside the entry point; the historical source helpers are imported automatically, not executed separately. The user-specified application version is `0.2.0+m0`, defined in [VERSION](VERSION); no database migrations are required.
+- Run `depreciation.py` from the Git checkout or an extracted source archive. Keep the `lib/` package, including `lib/historical_sources.py`, alongside the entry point; the historical source helpers are imported automatically, not executed separately. The CLI reads its version from [VERSION](VERSION). No database migrations are required.
 
 ## Quick start
 
@@ -51,7 +51,7 @@ For complete data crossing the monetary transition, the program chains Spanish a
 | `--decimal-comma` | Use a comma as the decimal separator in CSV. Not valid for JSON. | Disabled |
 | `--cache-dir PATH` | Directory containing raw responses and their SHA-256 metadata; explicit relative paths refer to the working directory. | `tmp/cache_depreciation/`, next to the script |
 | `--offline` | Read only existing cached responses for the exact source queries; do not make network requests. | Disabled |
-| `--timeout SECONDS` | Positive per-request timeout in seconds. | `25.0` |
+| `--timeout SECONDS` | Positive timeout in seconds for each request attempt. | `60.0` |
 | `--retries N` | Additional retries for transient network failures, from 0 to 5. | `1` |
 | `--strict` | Fail for unavailable applicable comparison sources or incomplete historical years in the selected model; see the legacy-cache note below. | Disabled |
 
@@ -143,4 +143,4 @@ The complete pre-extension reference snapshot and Spanish source methodology are
 
 The application has no persistent database. `bin/`, `tmp/` and `target/` are local/generated directories and excluded from the source archive. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for actual checks and supported toolchain, and [REQUIREMENTS.md](docs/REQUIREMENTS.md) for approved scope.
 
-**Verification of this candidate:** all 51 automated tests passed; the live 1975–1998 CLI produced 24 complete monetary-model rows. The earlier modern cache replay also passed. All six Eurostat 1998–1999 bridge queries returned both annual observations, but the ECB M3 index and stock bridge requests timed out repeatedly. Consequently, a full live mixed-regime run is not certified; the bridge is tested with synthetic observations. Internet access to the ECB series is needed for such a run, and the programme will not substitute or invent missing data.
+A [live check on 28 December 2026](docs/DEVELOPMENT.md#ecb-bridge-verification) confirmed all twelve monthly observations for both ECB M3 series in 1998 and 1999. The 1975–2026 run produced complete monetary estimates through 2025. Only ten months of M3 were available for 2026 at the time.

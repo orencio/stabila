@@ -220,6 +220,16 @@ class TestModel(unittest.TestCase):
 
 
 class TestCLI(unittest.TestCase):
+    def test_ecb_bridge_request_timeout(self):
+        for options, expected in (([], 60.0), (["--timeout", "7.5"], 7.5)):
+            with self.subTest(options=options), patch.object(d, "urlopen", side_effect=TimeoutError) as request:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    result = d.main(["--base-year", "1975", "--end-year", "1999", "--retries", "0", *options])
+                self.assertEqual(result, 1)
+                request.assert_called_once()
+                self.assertIn(d.M3_INDEX_KEY, request.call_args.args[0].full_url)
+                self.assertEqual(request.call_args.kwargs["timeout"], expected)
+
     def test_offline_end_to_end(self):
         with temporary_test_directory() as tmp:
             folder=Path(tmp)/"cache"; install_fixtures(folder); result=Path(tmp)/"out.csv"

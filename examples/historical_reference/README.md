@@ -8,6 +8,6 @@ This directory deliberately preserves the eight validated public source response
 python depreciation.py --base-year 1975 --end-year 1998 --offline --strict --cache-dir examples/historical_reference/cache --output target/historical-replay.csv
 ```
 
-This cache only covers the exact source queries for that range. It is not a cache for a mixed 1975–2026 request or a substitute for the euro-area bridge data. The earlier modern reference is separate: [2008–2026 capture](../reference/README.md). Live checks of the ECB bridge series timed out; the programme does not insert synthetic data. See [development](../../docs/DEVELOPMENT.md) for precise verification and [methodology](../../docs/METHODOLOGY.md) for the distinction between theoretical monetary depreciation and observed CPI.
+This cache only covers the exact source queries for that range. It is not a cache for a mixed 1975–2026 request or a substitute for the euro-area bridge data. The earlier modern reference is separate: [2008–2026 capture](../reference/README.md). The later live verification used separate downloads. See [development](../../docs/DEVELOPMENT.md#ecb-bridge-verification) for precise verification and [methodology](../../docs/METHODOLOGY.md) for the distinction between theoretical monetary depreciation and observed CPI.
 
 Data are attributed to the original ECB/Eurostat/IMF through FRED/World Bank sources indicated in each receipt; the software licence does not alter provider data rights.

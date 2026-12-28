@@ -21,7 +21,7 @@ Fresh example for arbitrary dates starting from 1975 (network and provider acces
 python depreciation.py --base-year 1975 --end-year 2026 --base-amount 1000 --decimal-comma
 ```
 
-This full mixed-range command is an example, not a certified completed live run. The source layer needs both years of the euro-area series in 1998 and 1999 to bridge the regimes. No cross-area stock division or substitution is performed if a query fails.
+For a verified run using isolated paths see [ECB bridge verification](#ecb-bridge-verification). The source layer needs both years of the euro-area series in 1998 and 1999 to bridge the regimes. No cross-area stock division or substitution is performed if a query fails.
 
 ## Repository map and generated files
 
@@ -72,7 +72,7 @@ All 51 automated tests passed: 26 runtime tests, 11 historical source adapter te
 
 ### Live checks
 
-The historical-source contributor retrieved all six exact 1975–2026 historical descriptors using `urllib.request`, parsed the raw public responses and confirmed HTTP 200: 288 monthly M3 observations covering 1975–1998; 24 annual years for each of the four WDI national-account series covering 1975–1998; Spain national CPI 1975–2025 with 2026 unreported. The runtime contributor queried the six Eurostat descriptors with 1998–1999 dates and confirmed HTTP 200 and both years of all six. ECB adjusted M3 index and M3 stock requests for 1998–1999 timed out twice (18 and 35 seconds each); an additional 1998–2026 direct `urllib.request` probe also timed out for both (12-second timeout). Thus exact availability of the 1998 ECB bridge observations remains unverified; no alternative source or synthetic values are used in live mode.
+The historical-source contributor retrieved all six exact 1975–2026 historical descriptors using `urllib.request`, parsed the raw public responses and confirmed HTTP 200: 288 monthly M3 observations covering 1975–1998; 24 annual years for each of the four WDI national-account series covering 1975–1998; Spain national CPI 1975–2025 with 2026 unreported. The runtime contributor queried the six Eurostat descriptors with 1998–1999 dates and confirmed HTTP 200 and both years of all six. ECB adjusted M3 index and M3 stock requests for 1998–1999 timed out twice (18 and 35 seconds each); an additional 1998–2026 direct `urllib.request` probe also timed out for both (12-second timeout). Those probes left the overlap unverified until [TSK-014](#ecb-bridge-verification).
 
 Exact live CLI command exercised in the project:
 
@@ -100,4 +100,40 @@ Preflight verification passed: AST parsed eight Python files, the static verifie
 
 ### Runtime library layout (REQ-013, TSK-011)
 
-`lib/historical_sources.py` is byte-identical to the previous root helper. The entry point and parser tests import from `lib.historical_sources`; the archive builder includes `lib/` and the static verifier requires the new package without a duplicate root helper. `python -B depreciation.py --version` returned `0.2.0+m0`; `python -B util/verify_project.py`, all 51 unit tests, AST parsing of nine Python source files, and both strict offline replays passed. The 1975–1998 and 2008–2026 CSVs compare byte-for-byte with the previous candidate outputs. The historical data, source query definitions, calculations, and application version are unchanged. The prior archive and its reference data are preserved. The live ECB bridge limitation (DEB-005) remains unchanged.
+`lib/historical_sources.py` is byte-identical to the previous root helper. The entry point and parser tests import from `lib.historical_sources`; the archive builder includes `lib/` and the static verifier requires the new package without a duplicate root helper. `python -B depreciation.py --version` returned `0.2.0+m0`; `python -B util/verify_project.py`, all 51 unit tests, AST parsing of nine Python source files, and both strict offline replays passed. The 1975–1998 and 2008–2026 CSVs compare byte-for-byte with the previous candidate outputs. The historical data, source query definitions, calculations, and application version are unchanged. The prior archive and its reference data are preserved. DEB-005 was still open at that point.
+
+## Repository verification
+
+On 2026-12-28 with Python 3.13.18 on Linux, unittest discovered and passed 53 tests across three modules (27 CLI and calculation, 11 historical sources, 15 cleanup). The former `test_depreciacion.py` imported the obsolete Spanish module. Its checks now use the English interface. The static verifier and whitespace checks passed. No repository-specific skills are required.
+
+```bash
+python -B -m unittest discover -s tests -v
+python -B util/verify_project.py
+python -B depreciation.py --version
+python -B depreciation.py --help
+python -B util/cleanup.py --scope all
+git diff --check
+```
+
+### ECB bridge verification
+
+The user reported success with `--timeout 60`. On 2026-12-28 the following CLI runs reproduced that result with the original version and then the new default. Use fresh output and cache paths for independent checks. The timeout applies to each request attempt across all providers. The default allows one retry for transient failures.
+
+```bash
+python -B depreciation.py --base-year 1975 --end-year 2026 --format json --output target/bridge-check/live.json --cache-dir tmp/bridge-check/live --timeout 60 --retries 0
+python -B depreciation.py --base-year 1975 --end-year 2026 --format json --output target/bridge-check/default.json --cache-dir tmp/bridge-check/default --strict
+python -B depreciation.py --base-year 1975 --end-year 2026 --format json --output target/bridge-check/replay.json --cache-dir tmp/bridge-check/default --offline --strict
+cmp target/bridge-check/live.json target/bridge-check/default.json
+cmp target/bridge-check/default.json target/bridge-check/replay.json
+```
+
+Both live runs retrieved 14 sources without warnings. The first used `0.2.0+m0` with retries disabled. The second used `0.2.1+m0` in strict mode with the default timeout. The three JSON tables were byte-identical. Metadata varies by version, download time and mode. Future releases of provider data may change the live results.
+
+The checks matched the SHA-256 receipts to the downloaded responses, verified the twelve distinct monthly periods per year in each ECB CSV and compared their means to the annual rows. Both years appeared in both receipts' `valid_years`. Rounded values from the check are shown below.
+
+| Year | M3 index months | M3 stock months | Mean index | Mean stock (EUR millions) | Real GDP index (EA) | Retained EUR (1975 base of 1,000) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1998 | 12 | 12 | 47.025875 | 4,339,638.500 | 78.431 | 114.833947 |
+| 1999 | 12 | 12 | 49.703961 | 4,544,253.083 | 80.798 | 111.925498 |
+
+The 1999 amount matched the 1998 retained amount multiplied by the euro-area real GDP growth factor and divided by the euro-area M3 index growth factor. Of 52 rows, 51 had monetary estimates. Only 2026 was pending, with ten months in both ECB series. These checks resolve [DEB-005](TECHNICAL_DEBT.md). The [methodological limitations](METHODOLOGY.md) still apply.
