@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Annual euro monetary estimates and purchasing-power comparisons.
+"""Annual estimates of retained euro value and purchasing-power comparisons.
 
 Standalone English edition. Requires Python 3.10+ and only the standard
-library. Run with --help for options. The calculation methodology and data
-series are unchanged; CLI options and output field names are now in English.
+library. Run with --help for options. For a cumulative model cost factor F
+relative to the base year, equivalent_amount_eur = base_amount / F. This is
+the estimated remaining value of the original nominal amount, expressed in
+base-year euros, not the current amount needed to preserve purchasing power.
+If value falls by exactly 1% per year, EUR 1,000 becomes EUR 990 in year one
+and EUR 980.10 in year two. A 1% increase in prices is instead a loss of
+1 - 1/1.01, or approximately 0.9901% of purchasing power.
 """
 from __future__ import annotations
 
@@ -25,7 +30,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-VERSION = "2.0.0+m0"  # Standalone English interface; incompatible CLI and output field names.
+VERSION = "3.0.0+m0"  # Breaking change: monetary output now measures retained value.
 ECB = "https://data-api.ecb.europa.eu/service/data/BSI/"
 EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
 M3_INDEX_KEY = "M.U2.Y.V.M30.X.I.U2.2300.Z01.E"
@@ -81,8 +86,9 @@ def sources(base: int, end: int) -> list[Source]:
     ]
 
 
-# The exponent is the logarithmic contribution: a ratio uses +1/-1.
-# The other indices are comparisons, not additions to the primary model.
+# Cost-factor exponents: a ratio uses +1/-1. The amount and value-index
+# columns use the reciprocal of each cost factor. The other models are
+# independent comparisons, not additions to the primary model.
 MODELS: dict[str, dict[str, int]] = {
     "monetary": {"m3_index": 1, "real_gdp_ea": -1},
     "hicp-es": {"hicp_es": 1},
@@ -90,6 +96,10 @@ MODELS: dict[str, dict[str, int]] = {
     "consumption-deflator": {"nominal_consumption_es": 1, "real_consumption_es": -1},
     "gdp-deflator-ea": {"nominal_gdp_ea": 1, "real_gdp_ea": -1},
     "gross-m3": {"m3_index": 1},
+}
+RETAINED_MODELS = {
+    model: {key: -exponent for key, exponent in weights.items()}
+    for model, weights in MODELS.items()
 }
 MODEL_COLUMNS = {
     "monetary": "monetary_amount_eur",
@@ -261,6 +271,7 @@ def annualize(monthly: dict[str, Observation], base: int, end: int) -> tuple[dic
 
 
 def model_factor(data: dict[str, dict[int, Observation]], model: str, year: int, base: int) -> float | None:
+    """Return the cumulative model cost factor, not the retained-value factor."""
     result = 1.0
     for key, exponent in MODELS[model].items():
         series = data.get(key, {})
@@ -287,8 +298,12 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
     for year in range(base, end + 1):
         vals = {k: data.get(k, {}).get(year) for k in keys}
         raw = {k: v.value if v is not None else None for k, v in vals.items()}
-        factors = {m: model_factor(data, m, year, base) for m in MODELS}
-        result = factors[model] * amount if factors[model] is not None else None
+        cost_factors = {m: model_factor(data, m, year, base) for m in MODELS}
+        retained_factors = {
+            name: 1.0 / factor if factor is not None else None
+            for name, factor in cost_factors.items()
+        }
+        result = amount * retained_factors[model] if retained_factors[model] is not None else None
         # Complete source data are not necessarily final; preserve flags.
         model_flags = flags_join([o.flag for k in MODELS[model] for o in
                                   (vals.get(k), data.get(k, {}).get(base)) if o is not None])
@@ -304,9 +319,9 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
             "year": year, "equivalent_amount_eur": result,
             "annual_change_pct": annual_change(result, prior_amount),
             "cumulative_change_pct": annual_change(result, amount),
-            "model_value_loss_pct": (1 - amount / result) * 100 if result is not None else None,
-            "model_index_base100": factors[model] * 100 if factors[model] is not None else None,
-            "model": model, "indices_used": " ; ".join(f"{k}:{e:+d}" for k, e in MODELS[model].items()),
+            "model_value_loss_pct": (1 - result / amount) * 100 if result is not None else None,
+            "model_index_base100": retained_factors[model] * 100 if retained_factors[model] is not None else None,
+            "model": model, "indices_used": " ; ".join(f"{k}:{e:+d}" for k, e in RETAINED_MODELS[model].items()),
             "data_status": state, "model_flags": model_flags,
             "m3_months_available": counts.get("m3_index", {}).get(year, 0),
             "m3_stock_months_available": counts.get("m3_stock", {}).get(year, 0),
@@ -316,16 +331,17 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
             row[k + "_change_pct"] = annual_change(raw[k], previous_values.get(k))
             row[k + "_flag"] = vals[k].flag if vals[k] else ""
         for name, col in MODEL_COLUMNS.items():
-            row[col] = factors[name] * amount if factors[name] is not None else None
+            retained = retained_factors[name]
+            row[col] = amount * retained if retained is not None else None
             row[col.removesuffix("_amount_eur") + "_index_base100"] = (
-                factors[name] * 100 if factors[name] is not None else None)
-        observed, predicted = factors["hicp-es"], factors["monetary"]
+                retained * 100 if retained is not None else None)
+        observed, predicted = retained_factors["hicp-es"], retained_factors["monetary"]
         row["monetary_vs_hicp_difference_pct"] = annual_change(predicted, observed)
         # GDP / M3 stock, both in EUR millions; approximates annual turnover.
         row["approx_m3_velocity"] = (raw["nominal_gdp_ea"] / raw["m3_stock"]
                                      if raw["nominal_gdp_ea"] is not None and raw["m3_stock"] is not None else None)
         # Exact identity using adjusted series, not another factor to add to the model.
-        d, m = factors["gdp-deflator-ea"], factors["monetary"]
+        d, m = cost_factors["gdp-deflator-ea"], cost_factors["monetary"]
         row["implied_velocity_index_base100"] = 100 * d / m if d is not None and m is not None else None
         row["sources_with_data"] = ", ".join(k for k in keys if vals[k] is not None)
         rows.append(row)
@@ -358,13 +374,13 @@ def write_results(path: Path, rows: list[dict], fmt: str, decimal_comma: bool) -
 
 
 def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Update monetary amounts using M3/real GDP and compare them with price indices.",
-        epilog="Monetary estimates are theoretical scenarios, not observed inflation. Incomplete years remain pending.")
+    p = argparse.ArgumentParser(description="Estimate the remaining value of an original euro amount using M3/real GDP and compare it with price indices.",
+        epilog="Amounts represent retained value in base-year euros (base amount divided by the cumulative cost factor). Monetary estimates are theoretical scenarios, not observed inflation. Incomplete years remain pending.")
     p.add_argument("--version", action="version", version=VERSION)
     p.add_argument("--base-year", type=int, default=2008, help="Base year (default: 2008).")
     p.add_argument("--end-year", type=int, default=CURRENT_YEAR, help="Last year included (default: current year).")
     p.add_argument("--base-amount", type=float, default=1000.0, help="Amount in euros in the base year (default: 1000).")
-    p.add_argument("--model", choices=MODELS, default="monetary", help="Model for the equivalent_amount_eur column (default: monetary). All available comparisons are also produced.")
+    p.add_argument("--model", choices=MODELS, default="monetary", help="Retained-value model for equivalent_amount_eur (default: monetary). All available comparisons are also produced.")
     p.add_argument("--output", type=Path, help="Path to the CSV or JSON file. Default: target/depreciation.csv or target/depreciation.json next to this script.")
     p.add_argument("--format", choices=("csv", "json"), default="csv", help="Output format (default: semicolon-delimited CSV).")
     p.add_argument("--decimal-comma", action="store_true", help="Use decimal commas in CSV (useful for spreadsheet software with a decimal-comma locale).")
@@ -423,8 +439,14 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Pending historical years for the selected model: {missing}")
         metadata = {"version": VERSION, "generated_utc": utc_now(), "model": args.model,
                     "base_year": args.base_year, "end_year": args.end_year, "base_amount": args.base_amount,
-                    "logarithmic_weights": {s: MODELS[args.model].get(s, 0) for s in sorted({x.key for x in sources(args.base_year, args.end_year)})},
-                    "all_models": MODELS, "frequency": "annual; average of 12 month-end M3 observations",
+                    "logarithmic_weights": {s: RETAINED_MODELS[args.model].get(s, 0) for s in sorted({x.key for x in sources(args.base_year, args.end_year)})},
+                    "all_models": RETAINED_MODELS,
+                    "cost_factor_models": MODELS,
+                    "amount_definition": "Remaining value of the original nominal amount, in base-year euros: base_amount / cumulative cost factor.",
+                    "model_index_definition": "Retained-value index: 100 / cumulative cost factor.",
+                    "change_definition": "Annual and cumulative changes in retained value; negative means depreciation. Value loss is 100 * (1 - equivalent_amount_eur / base_amount).",
+                    "comparison_definition": "monetary_vs_hicp_difference_pct compares the two retained-value factors; raw source changes and the implied velocity diagnostic still use their original definitions.",
+                    "frequency": "annual; average of 12 month-end M3 observations",
                     "monetary_assumption": "Constant velocity; proxy for monetary expansion per unit of real GDP, not observed inflation.",
                     "sources": receipts, "warnings": errors,
                     "pending_years": [r["year"] for r in rows if r["equivalent_amount_eur"] is None],
