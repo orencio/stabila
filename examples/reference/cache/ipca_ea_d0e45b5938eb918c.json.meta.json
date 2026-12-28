@@ -1,0 +1,7 @@
+{
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_ainr?lang=EN&freq=A&unit=INX_A_AVG&coicop18=TOTAL&geo=EA&sinceTimePeriod=2008&untilTimePeriod=2026",
+  "fecha_descarga_utc": "2026-12-28T09:25:59.966253+00:00",
+  "sha256": "c4629bea6ebb46f6a4f99a3f5e251d4fe8944c373fe665a5e9f8fbf46c23a86f",
+  "modo": "red",
+  "archivo_cache": "ejemplo/cache/ipca_ea_d0e45b5938eb918c.json"
+}

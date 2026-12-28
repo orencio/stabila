@@ -1,0 +1,7 @@
+{
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_gdp?lang=EN&freq=A&unit=CP_MEUR&na_item=B1GQ&geo=EA&sinceTimePeriod=2008&untilTimePeriod=2026",
+  "fecha_descarga_utc": "2026-12-28T09:25:55.582246+00:00",
+  "sha256": "1c3d7839f7fcbd3d5c1d693e36fa3e125235e14a58ae27b221c1d8f5b6ceed6a",
+  "modo": "red",
+  "archivo_cache": "ejemplo/cache/pib_nominal_ea_f1d8efb3966f4f84.json"
+}

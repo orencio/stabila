@@ -1,0 +1,7 @@
+{
+  "url": "https://data-api.ecb.europa.eu/service/data/BSI/M.U2.Y.V.M30.X.I.U2.2300.Z01.E?startPeriod=2008-01&endPeriod=2026-12&format=csvdata",
+  "fecha_descarga_utc": "2026-12-28T09:25:41.478846+00:00",
+  "sha256": "690f46528c1c92fe3b3946a16d52cd58795206dce4276044bf8fa221f8421dfb",
+  "modo": "red",
+  "archivo_cache": "ejemplo/cache/m3_indice_11e0cb2da4ed1640.csv"
+}
