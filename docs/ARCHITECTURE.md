@@ -2,9 +2,11 @@
 
 ## Scope and runtime
 
-Single-process Python 3.10+ standard-library CLI (`depreciation.py`) with public HTTP sources, CSV and JSON decoding, annual calculations and integrity-checked local file storage. No database, package installation, server or credentials. `VERSION` is authoritative; `+m0` means no migrations. `lib/historical_sources.py` supplies the Spanish historical source query and parser contracts, with HTTP/cache handling centralised in the CLI. `lib/__init__.py` identifies the importable runtime helper package. Development and maintenance tools remain in `util/`.
+The Python 3.10+ standard-library CLI (`depreciation.py`) produces annual data. A static web calculator reads the resulting CSV over HTTP or HTTPS and converts amounts in the browser. Neither component requires a database, credentials or package installation. `VERSION` is authoritative and `+m0` means no migrations.
 
-## Components and current flow
+`lib/historical_sources.py` supplies the Spanish historical source query and parser contracts, with HTTP/cache handling centralised in the CLI. `lib/__init__.py` identifies the importable runtime helper package. Development and maintenance tools remain in `util/`.
+
+## CLI data production
 
 1. `parser()` accepts inclusive base/end years (1975 onwards), positive base amount, primary model, format, output/cache paths, offline/strict behaviour and request retry parameters. All current options and output field names are English.
 2. The source planner constructs only the relevant historical and modern source queries and obtains comparable 1998 overlap when bridging the regimes. Modern-only requests preserve existing URLs and support the previous cache. Historical sources from IMF/FRED and World Bank WDI are described in `lib/historical_sources.py`; ECB and Eurostat source contracts are in `depreciation.py`. Exact definitions are in [methodology](METHODOLOGY.md).
@@ -15,12 +17,13 @@ Single-process Python 3.10+ standard-library CLI (`depreciation.py`) with public
 
 ## Stabila workflow
 
-[REQ-014 through REQ-018](REQUIREMENTS.md#approved-stabila-design) define the approved extension. Only the data producer exists today. The [README](../README.md#prepare-a-stabila-input-file) shows how to select the intended input path explicitly.
+[REQ-014 through REQ-018](REQUIREMENTS.md#approved-stabila-design) define the unit and Python workflow. The [web calculator](#web-calculator) works independently of the planned Python converter. The [README](../README.md#prepare-a-stabila-input-file) shows how to select the intended input path explicitly.
 
 | Stage | Responsibility | Availability |
 | --- | --- | --- |
 | `depreciation.py` | Retrieve and validate observations, build annual monetary indices and record source provenance. | Available. The default CSV still goes to `target/depreciation.csv`. |
 | `data/depreciation.csv` and `data/depreciation.csv.metadata.json` | Keep one local calculation and its provenance together for repeated queries. | Available through `--output`. The new default is pending. |
+| `html/index.html` | Compare two independently selected years in EUR and STB using the annual CSV. | Available in the browser. |
 | `lib/stabila.py` | Read annual indices and apply the [Stabila conversion](METHODOLOGY.md#stabila-conversion) in both directions. | Planned. |
 | `stabila.py` | Take a year and an amount in EUR or STB and report the equivalent in the other unit. | Planned. |
 | `target/stabila.csv` | Store the annual conversion table derived from the same input. | Planned. |
@@ -35,11 +38,25 @@ The intended query forms are `python stabila.py --year 2025 --eur 1000` and `pyt
 
 [DEC-006](decisions/DEC-006/DEC-006.md) defines the benchmark. [DEC-007](decisions/DEC-007/DEC-007.md) explains why retrieval and conversion have separate entry points.
 
+## Web calculator
+
+The [calculator](../html/index.html) contains the responsive layout, CSS, JavaScript and SVG graphics. It selects Spanish when `navigator.language` starts with `es` and English otherwise. The [manifest](../html/manifest.webmanifest) launches the app in its own directory, which also defines the scope of the [service worker](../html/sw.js). The page and installation icons use the S̅ symbol. [DEC-009](decisions/DEC-009/DEC-009.md) explains the layout under a project URL.
+
+The last amount the user edited remains fixed when either year changes. Editing EUR in year A or B sets the STB amount by dividing by that year's EUR per STB quote. Editing STB sets the common amount directly. The calculator multiplies that amount by each other applicable quote to update the remaining EUR fields. All calculations run in the browser.
+
+### Data and offline access
+
+1. On startup, manual refresh or reconnection, the page requests `../data/depreciation.csv` from the sibling `data/` directory. The user maintains this file separately. The browser needs neither the metadata nor access to the original providers.
+2. The page checks the annual monetary indices before replacing the snapshot. A blank index leaves that year unavailable. Populated indices must be finite and positive, and 2000 must have a usable index.
+3. If retrieval or validation fails, the page can reuse the last valid snapshot in `localStorage` under a key derived from the CSV URL path. First use requires connectivity. Without a valid snapshot the calculator cannot provide conversions.
+4. The service worker tries the network first for the application shell and falls back to cached assets offline. Offline reopening depends on a working service worker and retained browser storage. The page manages CSV freshness separately, as described in [DEC-008](decisions/DEC-008/DEC-008.md).
+
 ## Boundaries
 
 | Path | Ownership |
 | --- | --- |
 | `depreciation.py`, `lib/`, `VERSION`, `requirements.txt` | Runtime code, version and dependency declaration. |
+| `html/` | Calculator, installation assets and offline shell. |
 | `tests/` | Standard-library regression/CLI, provider and cleanup tests; synthetic observations unless a fixture is explicitly marked as captured data. |
 | `util/` | Reusable development utility; never part of monetary output. |
 | `data/` | Local input for subsequent calculations. Outside the source ZIP and cleanup utility scopes. |

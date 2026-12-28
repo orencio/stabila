@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Stabila</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%233b50eb'/%3E%3Cpath fill='white' d='M11 5H29V8.5H11Z M28.6 14.5L25.9 17.4C24.3 15.9 22.2 15 19.8 15C17 15 15.5 16 15.5 17.5C15.5 21.3 29 18.5 29 27.1C29 31.7 25.2 34.3 19.7 34.3C15.8 34.3 12.2 32.8 10.1 30.2L13 27.2C14.6 29 17.3 30.3 20 30.3C22.9 30.3 24.5 29.3 24.5 27.6C24.5 23.2 11 26.4 11 17.9C11 13.8 14.8 11 19.8 11C23.1 11 26.5 12.2 28.6 14.5Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#131d39;--blue:#354be0;--muted:#596682;--edge:#dfe4f0}
+body{margin:0;background:#f4f6fb;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+body,button,input,select{font-family:system-ui,-apple-system,sans-serif}
+button,select{cursor:pointer;touch-action:manipulation}
+button,input,select{color:inherit;font-size:inherit;background:transparent;border:0;padding:0;outline-offset:3px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;font-weight:600}
+button:disabled,select:disabled{cursor:default;opacity:.5}
+button:hover:enabled{color:var(--blue)}
+:focus-visible{outline:3px solid #5366ef}
+[hidden]{display:none!important}
+svg{display:block;flex-shrink:0}
+.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1040px,91%);margin:auto}
+header{border-bottom:1px solid var(--edge)}
+nav,.brand,.tools,.actions,.meta,.line,.currency,.year,.summary,.tag{display:flex;align-items:center}
+nav,.actions,.meta,.line,.summary{justify-content:space-between}
+nav{height:82px}
+.brand{gap:10px;font-weight:750;font-size:25px;letter-spacing:-1px}
+.brand svg{width:39px;height:39px}
+.tools{gap:24px;color:#40506d}
+h1,h2,p{margin:0}
+main{padding:clamp(34px,7vh,86px) 0 32px}
+h1{font-size:clamp(34px,4.2vw,48px);line-height:1.13;letter-spacing:-.05em;font-weight:730}
+.intro{margin:12px 0 32px;color:var(--muted);font-size:17px}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:24px}
+.panel{border-radius:26px;box-shadow:0 10px 36px #15265209}
+.calc{background:white;border:1px solid #e4e8f3;padding:28px;display:flex;flex-direction:column;justify-content:center}
+.line{border-radius:17px;border:1px solid #dbe1ee;min-width:0;padding:18px 20px;gap:12px}
+.line:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #495ceb20}
+.unit{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex-shrink:0}
+.currency{font-weight:680;gap:9px;letter-spacing:-.025em;font-size:17px}
+.currency svg{width:26px;height:26px}
+.year{position:relative;margin:-5px 0 -11px 33px;color:#53617d}
+select{appearance:none;width:74px;min-height:44px;font-size:16px;font-weight:550;padding:0 23px 0 2px}
+.year .i{position:absolute;right:2px;pointer-events:none;width:15px}
+.year:has(select:enabled):hover{color:var(--blue)}
+.line input{font-size:clamp(24px,3vw,34px);line-height:1.35;font-weight:620;font-variant-numeric:tabular-nums;letter-spacing:-.04em;text-align:right;width:100%;min-width:0;height:52px;outline:none}
+.line input::placeholder{color:#969eb4}
+.line:has([aria-invalid=true]){border-color:#b32b43}
+.stable{background:#eff2ff;border-color:#e0e5ff;color:var(--blue)}
+.fixed{font-size:14px;color:#4f5ea2;margin:0 0 3px 35px;line-height:24px}
+.connector{position:relative;height:16px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.connector span{display:grid;place-items:center;background:white;width:32px;height:32px;border:1px solid var(--edge);border-radius:50%;color:#697693}
+.connector .i{width:16px}
+.actions{margin:17px 2px -6px;color:var(--muted)}
+#swap{color:var(--blue)}
+.actions button:hover:enabled{text-decoration:underline}
+#invalid{color:#a22137;margin:15px 0 0;font-size:14px}
+.insight{position:relative;overflow:hidden;padding:32px 32px 25px;color:white;background:linear-gradient(137deg,#344fed,#293eca 57%,#222c9f);display:flex;flex-direction:column;justify-content:space-between}
+.waves{position:absolute;top:-35px;right:-84px;width:345px;height:205px;color:#a8c9ff;opacity:.23;pointer-events:none}
+.insight>*:not(.waves){position:relative}
+.insight h2{color:#e2e8ff;font-size:16px;font-weight:520;letter-spacing:-.01em}
+.summary{gap:10px;justify-content:flex-start;flex-wrap:wrap;margin:7px 0 2px}
+#quote{font-size:clamp(30px,3.8vw,42px);line-height:1.2;letter-spacing:-.05em;font-weight:650;overflow-wrap:anywhere}
+.tag{background:#c9fff0;color:#095647;padding:5px 10px;border-radius:20px;font-size:14px;font-weight:680;gap:4px}
+.tag.down{background:#ffe5ec;color:#852449}
+.tag .i{width:16px;height:16px;stroke-width:2}
+.period{font-size:14px;color:#dce1ff}
+#chart{width:100%;height:auto;overflow:visible;margin:20px 0 5px}
+#ticks{display:flex;justify-content:space-between;font-size:12px;color:#dbe1ff;font-variant-numeric:tabular-nums}
+.rate{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff3b;padding-top:18px;margin-top:22px;gap:6px;color:#eef1ff;font-size:14px}
+#rate{font-weight:620;text-align:right}
+.meta{gap:12px;margin:17px 4px 0;color:var(--muted);font-size:13px}
+#status{display:flex;align-items:center;gap:9px}
+#status:before{content:"";width:8px;height:8px;border-radius:50%;background:#7c8aa9;flex-shrink:0}
+#status[data-state=live]:before{background:#119775}
+#status[data-state=cached]:before{background:#d98500}
+#status[data-state=error]:before{background:#c23543}
+#refresh{font-size:13px;flex-shrink:0}
+#refresh .i{width:16px}
+dialog{max-width:min(440px,92vw);border:none;border-radius:23px;padding:27px;color:var(--ink);box-shadow:0 25px 100px #10163844}
+dialog::backdrop{background:#10173473}
+dialog h2{font-size:24px;letter-spacing:-.03em}
+dialog p{margin:16px 0;color:#455272}
+dialog button{width:100%;color:white;background:var(--blue);border-radius:12px}
+dialog button:hover:enabled{background:#2434a8;color:white}
+@media(max-width:850px){
+ .wrap{width:min(540px,92%)}
+ nav{height:68px}
+ main{padding-top:30px}
+ .grid{grid-template-columns:100%;gap:16px}
+ .intro{margin:8px 0 22px;font-size:15px}
+ .panel{border-radius:22px}
+ .calc,.insight{padding:20px}
+ .line input{font-size:30px}
+ .insight{padding:23px}
+ #chart{max-height:150px}
+ .meta{margin:10px 0 0;font-size:12px}
+ .actions{margin-top:13px}
+}
+@media(max-width:500px){
+ .wrap{width:calc(100% - 32px)}
+ .brand{font-size:22px;gap:8px}
+ .brand svg{width:33px;height:33px}
+ .tools{gap:12px}
+ .tools button{font-size:13px;gap:5px}
+ h1{font-size:clamp(27px,7.6vw,36px)}
+ main{padding-top:23px}
+ .calc{padding:14px}
+ .line{padding:12px;gap:4px;border-radius:14px}
+ .currency{font-size:16px;gap:7px}
+ .currency svg{width:23px;height:23px}
+ .year,.fixed{margin-left:28px}
+ .fixed{font-size:13px}
+ .line input{font-size:clamp(21px,6.6vw,30px)}
+ .actions button{font-size:13px}
+ .actions{margin:10px 4px -3px}
+ .insight{padding:20px}
+ .meta{align-items:center;gap:8px}
+ .tag{font-size:13px}
+ #refresh{font-size:12px}
+ #status{gap:6px}
+}
+@media(max-width:365px){.wrap{width:calc(100% - 20px)}.calc{padding:10px}.rate{font-size:12px}.tools{gap:6px}.actions button{font-size:12px;gap:4px}.actions .i{width:16px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <symbol id="mark" viewBox="0 0 40 40">
+  <rect width="40" height="40" rx="11" fill="#3b50eb"/>
+  <path fill="white" d="M11 5H29V8.5H11Z M28.6 14.5L25.9 17.4C24.3 15.9 22.2 15 19.8 15C17 15 15.5 16 15.5 17.5C15.5 21.3 29 18.5 29 27.1C29 31.7 25.2 34.3 19.7 34.3C15.8 34.3 12.2 32.8 10.1 30.2L13 27.2C14.6 29 17.3 30.3 20 30.3C22.9 30.3 24.5 29.3 24.5 27.6C24.5 23.2 11 26.4 11 17.9C11 13.8 14.8 11 19.8 11C23.1 11 26.5 12.2 28.6 14.5Z"/>
+ </symbol>
+ <symbol id="euro" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="16" fill="#1444b7"/>
+  <path id="star" d="M16 3.8l.5 1.5H18l-1.25.95.5 1.5L16 6.8l-1.25.95.5-1.5L14 5.3h1.5Z" fill="#ffda40"/>
+  <g id="quarter"><use href="#star" transform="rotate(30 16 16)"/><use href="#star" transform="rotate(60 16 16)"/><use href="#star" transform="rotate(90 16 16)"/></g>
+  <use href="#quarter" transform="rotate(90 16 16)"/><use href="#quarter" transform="rotate(180 16 16)"/>
+  <use href="#star" transform="rotate(300 16 16)"/><use href="#star" transform="rotate(330 16 16)"/>
+ </symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="between" viewBox="0 0 24 24"><path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4"/></symbol>
+ <symbol id="again" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></symbol>
+</defs>
+</svg>
+<header><nav class="wrap">
+ <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Stabila</div>
+ <div class="tools"><button id="help"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1.2.9-1.5 1.2-1.5 2.4M12 17v.1"/></svg><span data-text="help"></span></button></div>
+</nav></header>
+<main class="wrap">
+ <h1 data-text="title"></h1>
+ <p class="intro" data-text="intro"></p>
+ <div class="grid">
+  <section class="calc panel" aria-label="EUR ↔ STB ↔ EUR">
+   <div id="fields"></div>
+   <div id="invalid" role="alert" hidden data-text="invalid"></div>
+   <div class="actions">
+    <button id="swap" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg><span data-text="swap"></span></button>
+    <button id="reset" disabled><svg class="i" aria-hidden="true"><use href="#again"/></svg><span data-text="reset"></span></button>
+   </div>
+   <output id="result" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></output>
+  </section>
+  <section class="panel insight">
+   <svg class="waves" viewBox="0 0 345 205" aria-hidden="true"></svg>
+   <div>
+    <h2 id="chartTitle" data-text="value"></h2>
+    <div class="summary"><strong id="quote">—</strong><span class="tag" id="trend" hidden></span></div>
+    <div class="period" id="period">—</div>
+   </div>
+   <div>
+    <svg id="chart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img"></svg>
+    <div id="ticks" aria-hidden="true"></div>
+   </div>
+   <div class="rate"><span data-text="rate"></span><span id="rate">—</span></div>
+  </section>
+ </div>
+ <div class="meta">
+  <span id="status" role="status"></span>
+  <button id="refresh"><svg class="i" aria-hidden="true"><use href="#again"/></svg><span data-text="refresh"></span></button>
+ </div>
+ <noscript>Activa JavaScript para usar Stabila. Enable JavaScript to use Stabila.</noscript>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+ <h2 id="aboutTitle" data-text="help"></h2>
+ <p data-text="definition"></p><p data-text="explain"></p><p data-text="caveat"></p><p data-text="offline"></p>
+ <form method="dialog"><button data-text="close"></button></form>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const es = /^es(?:-|$)/i.test(navigator.language);
+const text = es ? {
+  title:"Calculadora de valor", intro:"Edita cualquier importe o cambia los años para comparar su valor.",
+  help:"Cómo funciona", swap:"Intercambiar años", reset:"Restablecer", refresh:"Actualizar",
+  value:"Valor de 1 STB", rate:"Equivalencia", year:"Año", fixed:"Base 2000", amount:"Importe",
+  pending:"Pendiente", loading:"Consultando datos…", live:"Datos disponibles", cached:"Copia guardada",
+  memory:"Datos en memoria", error:"No hay datos válidos. Comprueba la conexión y vuelve a intentarlo.",
+  invalid:"Introduce un importe positivo o cero, con hasta dos decimales.",
+  definition:"Una Stabila (S̅, STB) representa el valor de un euro del año 2000 según el modelo monetario.",
+  explain:"Puedes editar cualquiera de los tres importes. Al cambiar de año se mantiene el último importe editado. El porcentaje del gráfico muestra el cambio del precio en euros de 1 STB del primer año al segundo.",
+  caveat:"El modelo compara M3 con el PIB real a velocidad constante. Puede diferir del IPC. Antes de 1999 se usan euros equivalentes a 166,386 pesetas por euro.",
+  offline:"La primera consulta necesita conexión. Si falla la actualización, se usa la última copia válida disponible. Los años sin índice aparecen desactivados.",
+  close:"Entendido", chart:"Euros por STB", failed:"No se pudo actualizar", noSave:"Sin almacenamiento local"
+} : {
+  title:"Value calculator", intro:"Edit any amount or change the years to compare their value.",
+  help:"How it works", swap:"Swap years", reset:"Reset", refresh:"Refresh",
+  value:"Value of 1 STB", rate:"Equivalent value", year:"Year", fixed:"Base 2000", amount:"Amount",
+  pending:"Pending", loading:"Checking data…", live:"Available data", cached:"Saved data",
+  memory:"In-memory data", error:"No valid data available. Check your connection and try again.",
+  invalid:"Enter zero or a positive amount with up to two decimal places.",
+  definition:"One Stabila (S̅, STB) represents the value of one euro in 2000 under the monetary model.",
+  explain:"Edit any of the three amounts. Changing a year keeps the last amount you edited fixed. The chart percentage shows how the euro price of 1 STB changed from the first year to the second.",
+  caveat:"The model compares M3 with real GDP at constant velocity. It can differ from CPI. Before 1999 the conversion uses 166.386 pesetas per euro.",
+  offline:"The first visit requires a connection. If a refresh fails, the last valid data are used when available. Years without an index are disabled.",
+  close:"Got it", chart:"Euros per STB", failed:"Refresh failed", noSave:"Local storage unavailable"
+};
+document.documentElement.lang = es ? "es" : "en";
+document.title = "Stabila · " + text.title;
+document.querySelectorAll("[data-text]").forEach(el => {el.textContent = text[el.dataset.text]});
+$("help").onclick = () => $("about").showModal();
+
+const icon = name => '<svg class="i" aria-hidden="true"><use href="#'+name+'"/></svg>';
+const fields = ["eurA", "stb", "eurB"];
+const row = id => {
+  const fixed = id === "stb";
+  const side = id.slice(-1);
+  const unit = fixed ? "STB" : "EUR";
+  const year = fixed ? '<span class="fixed">'+text.fixed+'</span>' :
+    '<div class="year"><select id="year'+side+'" aria-label="'+text.year+' '+side+'" disabled></select>'+icon("chevron")+'</div>';
+  return '<div class="line'+(fixed?' stable':'')+'"><div class="unit">'+
+    '<label class="currency" for="'+id+'"><svg aria-hidden="true"><use href="#'+(fixed?'mark':'euro')+'"/></svg>'+unit+'</label>'+
+    year+'</div><input id="'+id+'" inputmode="decimal" autocomplete="off" disabled placeholder="—" '+
+    'aria-label="'+text.amount+' '+unit+(fixed?'':' '+side)+'" aria-describedby="invalid"></div>';
+};
+$("fields").innerHTML = fields.map(row).join('<div class="connector"><span>'+icon('between')+'</span></div>');
+document.querySelector(".waves").innerHTML = Array.from({length:34}, (_,i) =>
+  '<path d="M'+(42+i*5)+' -20 C 200 75 235 '+(155-i*4)+' 354 '+(185-i*4)+'" stroke="currentColor" fill="none"/>'
+).join("");
+
+// The producer uses semicolon CSV with quoted fields, including embedded separators.
+function readIndices(csv) {
+  const records = [];
+  let field = "", row = [], quoted = false, closed = false;
+  csv = csv.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") + "\n";
+  for (let i=0; i<csv.length; i++) {
+    const ch = csv[i];
+    if (quoted) {
+      if (ch !== '"') field += ch;
+      else if (csv[i+1] === '"') {field += ch; i++}
+      else {quoted = false; closed = true}
+    } else if (ch === ";" || ch === "\n") {
+      row.push(field.trim());
+      field = "";
+      closed = false;
+      if (ch === "\n") {
+        if (row.length > 1 || row[0]) records.push(row);
+        row = [];
+      }
+    } else if (closed) throw Error("Unexpected text after quote");
+    else if (ch === '"' && !field) quoted = true;
+    else if (ch === '"') throw Error("Unexpected quote");
+    else field += ch;
+  }
+  if (quoted || records.length < 2) throw Error("Incomplete CSV");
+  const [header, ...rows] = records;
+  const yi = header.indexOf("year"), vi = header.indexOf("monetary_index_base100");
+  if (yi < 0 || vi < 0 || new Set(header).size !== header.length) throw Error("Invalid header");
+  const indices = new Map();
+  for (const cells of rows) {
+    const y = Number(cells[yi]);
+    if (cells.length !== header.length || !/^\d{4}$/.test(cells[yi]) || y < 1975 || indices.has(y))
+      throw Error("Invalid year or record");
+    const raw = cells[vi].replace(",", ".");
+    if (raw && !/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(raw)) throw Error("Invalid index");
+    const index = raw ? Number(raw) : null;
+    if (raw && (!Number.isFinite(index) || index <= 0)) throw Error("Invalid index");
+    indices.set(y, index);
+  }
+  if (!indices.get(2000)) throw Error("Missing anchor");
+  const values = [...indices.values()].filter(n => n !== null);
+  if (!Number.isFinite(Math.max(...values) / Math.min(...values)))
+    throw Error("Invalid index range");
+  return indices;
+}
+
+// Format only at the UI boundary. Keep the last edited amount for subsequent year changes.
+const locale = es ? "es-ES" : "en-US";
+const format = (n, digits=2, group=true) => n.toLocaleString(locale, {
+  minimumFractionDigits:digits, maximumFractionDigits:digits, useGrouping:group
+});
+function parseAmount(value) {
+  let s = value.trim().replace(/[\s\u00a0]/g, "");
+  // Allow pasted, locally grouped amounts and either decimal key on a keypad.
+  const grouped = es ? /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/ : /^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/;
+  if (grouped.test(s)) s = s.replace(es ? /\./g : /,/g, "");
+  if (!/^(?:\d+(?:[.,]\d{0,2})?|[.,]\d{1,2})$/.test(s)) return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+function fitAmount(input) {
+  input.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(input).fontSize);
+  while (input.scrollWidth > input.clientWidth + 1 && size > 16) {
+    size = Math.max(16, size - 2);
+    input.style.fontSize = size+"px";
+  }
+}
+window.addEventListener("resize", () => fields.forEach(id => fitAmount($(id))));
+
+let indices, available, edited = "eurA", amount = 1000;
+const yearA = $("yearA"), yearB = $("yearB");
+const quote = y => indices.get(2000) / indices.get(Number(y));
+
+function calculate() {
+  const prices = {eurA:quote(yearA.value), stb:1, eurB:quote(yearB.value)};
+  const invalid = amount === null && $(edited).value.trim() !== "";
+  $("invalid").hidden = !invalid;
+  for (const id of fields) {
+    const input = $(id);
+    input.setAttribute("aria-invalid", String(invalid && id === edited));
+    if (id === edited && (amount === null || input === document.activeElement)) {
+      fitAmount(input);
+      continue;
+    }
+    const value = amount === null ? null : amount * (prices[id] / prices[edited]);
+    input.value = Number.isFinite(value) ? format(value) : "";
+    fitAmount(input);
+    input.scrollLeft = 0;
+  }
+  $("result").textContent = amount === null ? "" :
+    yearA.value+" EUR "+$("eurA").value+", STB "+$("stb").value+", "+yearB.value+" EUR "+$("eurB").value;
+}
+
+function drawChart() {
+  const a = Number(yearA.value), b = Number(yearB.value);
+  const percent = 100 * (quote(b) / quote(a) - 1);
+  $("chartTitle").textContent = text.value+" · "+b;
+  $("quote").textContent = format(quote(b),4)+" €";
+  $("period").textContent = a+" → "+b;
+  $("rate").textContent = "1 € ("+a+") = "+format(quote(b)/quote(a),4)+" € ("+b+")";
+  const tag = $("trend");
+  tag.hidden = false;
+  tag.classList.toggle("down",percent<0);
+  tag.textContent = (percent>0?"↗ +":percent<0?"↘ ":"")+format(percent)+"%";
+  const series = [];
+  for (let y=a; ; y+=Math.sign(b-a)) {
+    series.push(indices.get(y) ? quote(y) : null);
+    if (y===b) break;
+  }
+  const numbers = series.filter(n=>n!==null);
+  const lo = Math.min(...numbers), hi = Math.max(...numbers);
+  const x = i => a===b ? 200 : 6+388*i/(series.length-1);
+  const y = n => lo===hi ? 75 : 136-122*(n-lo)/(hi-lo);
+  const chart = $("chart");
+  chart.setAttribute("aria-label",text.chart+" "+a+"–"+b+", "+tag.textContent);
+  let svg = '<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#6ff4da" stop-opacity=".36"/><stop offset="1" stop-color="#6ff4da" stop-opacity="0"/></linearGradient></defs>';
+  for (const height of [14,55,95,136])
+    svg += '<path d="M0 '+height+'H400" stroke="white" opacity=".22" stroke-dasharray="3 5"/>';
+  // Keep gaps in annual coverage visible instead of interpolating them.
+  for (let i=0; i<series.length; i++) {
+    if (series[i]===null) continue;
+    const first = i;
+    let path = 'M'+x(i)+' '+y(series[i]);
+    while (i+1<series.length && series[i+1]!==null) {
+      i++;
+      path += ' L'+x(i)+' '+y(series[i]);
+    }
+    svg += '<path d="'+path+' V150 H'+x(first)+' Z" fill="url(#wash)"/>'+
+           '<path d="'+path+'" stroke="#81f6db" fill="none" stroke-width="3" stroke-linejoin="round"/>';
+    for (const k of new Set([first,i])) {
+      svg += '<circle cx="'+x(k)+'" cy="'+y(series[k])+'" r="5" fill="#2840c9" stroke="#98ffe3" stroke-width="3"/>';
+    }
+  }
+  chart.innerHTML = svg;
+  const count = Math.min(5,series.length);
+  $("ticks").style.justifyContent = count===1 ? "center" : "space-between";
+  $("ticks").innerHTML = Array.from({length:count}, (_,i)=>
+    '<span>'+Math.round(a+(b-a)*i/Math.max(1,count-1))+'</span>').join("");
+}
+
+function update() {calculate(); drawChart()}
+function reset() {
+  edited = "eurA";
+  amount = 1000;
+  yearA.value = 2000;
+  yearB.value = available[available.length-1];
+  update();
+}
+function load(data) {
+  const first = !indices;
+  indices = data;
+  const years = [...indices.keys()].sort((a,b)=>a-b);
+  available = years.filter(y=>indices.get(y));
+  for (const select of [yearA,yearB]) {
+    const saved = Number(select.value);
+    select.replaceChildren();
+    for (const y of years) {
+      const disabled = !indices.get(y);
+      const option = new Option(disabled ? y+" · "+text.pending : String(y), y);
+      option.disabled = disabled;
+      select.add(option);
+    }
+    select.value = indices.get(saved) ? saved : select===yearA ? 2000 : available[available.length-1];
+    select.disabled = false;
+  }
+  for (const id of [...fields,"swap","reset"]) $(id).disabled = false;
+  if (first) reset();
+  else update();
+}
+for (const id of fields) {
+  const input = $(id);
+  input.onfocus = () => {
+    const numeric = parseAmount(input.value);
+    if (numeric!==null) input.value = format(numeric,2,false);
+    input.select();
+  };
+  input.oninput = () => {
+    edited = id;
+    amount = parseAmount(input.value);
+    calculate();
+  };
+  input.onblur = calculate;
+}
+yearA.onchange = yearB.onchange = update;
+$("reset").onclick = reset;
+$("swap").onclick = () => {
+  const old = yearA.value;
+  yearA.value = yearB.value;
+  yearB.value = old;
+  update();
+};
+
+// Scope snapshots to the CSV URL so two installations on the same origin cannot mix data.
+const source = new URL("../data/depreciation.csv", location.href);
+const storageKey = "stabila:v1:"+source.pathname;
+let snapshotDate, stored = false;
+function showStatus(state,message) {
+  $("status").dataset.state = state;
+  $("status").textContent = message;
+}
+function coverage() {
+  const latest = available[available.length-1];
+  const lastYear = Math.max(...indices.keys());
+  const range = available.length === 1 ? String(latest) : available[0]+"–"+latest;
+  return range + (lastYear > latest ? " · "+lastYear+" "+text.pending.toLowerCase() : "");
+}
+async function refresh() {
+  if ($("refresh").disabled) return;
+  $("refresh").disabled = true;
+  showStatus("loading",text.loading);
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),10000);
+  try {
+    const response = await fetch(source,{cache:"no-store",mode:"same-origin",signal:controller.signal});
+    if (response.status!==200) throw Error("CSV unavailable");
+    const csv = await response.text();
+    load(readIndices(csv));
+    snapshotDate = Date.now();
+    try {
+      localStorage.setItem(storageKey,JSON.stringify({csv,date:snapshotDate}));
+      stored = true;
+    } catch {stored = false}
+    showStatus("live",text.live+" · "+coverage()+(stored?"":" · "+text.noSave));
+  } catch {
+    if (indices) {
+      const date = new Date(snapshotDate).toLocaleDateString(locale);
+      showStatus("cached",text.failed+" · "+(stored?text.cached:text.memory)+" "+date+" · "+coverage());
+    } else showStatus("error", text.error);
+  } finally {
+    clearTimeout(timer);
+    $("refresh").disabled = false;
+  }
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && typeof saved.csv==="string" && Number.isFinite(saved.date)) {
+    load(readIndices(saved.csv));
+    snapshotDate = saved.date;
+    stored = true;
+  }
+} catch { /* Invalid or unavailable storage must not block network access. */ }
+$("refresh").onclick = refresh;
+window.addEventListener("online", refresh);
+refresh();
+if ("serviceWorker" in navigator && location.protocol!=="file:") {
+  navigator.serviceWorker.register("./sw.js").catch(()=>console.warn("Stabila shell cache unavailable"));
+}
+</script>
+</body>
+</html>

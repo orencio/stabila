@@ -25,7 +25,7 @@ These requirements are derived from the user's preceding project request, the de
 
 ## Approved Stabila design
 
-On 2026-12-28 the user approved the annual unit, monetary definition, conversions and local workflow, and requested documentation with a fixed EUR 1,000 example. These requirements describe the intended design. The current CLI produces the input data. Implementation of the converter and change of default destination are pending.
+On 2026-12-28 the user approved the annual unit, monetary definition, conversions and local workflow, and requested documentation with a fixed EUR 1,000 example. These requirements describe the intended design. The current CLI produces the input data. The separate Python converter and change of default destination are pending. The web calculator is described below.
 
 | ID | Status | Requirement | Authority / verification |
 | --- | --- | --- | --- |
@@ -35,9 +35,20 @@ On 2026-12-28 the user approved the annual unit, monetary definition, conversion
 | REQ-017 | approved | Use `data/depreciation.csv` and its companion metadata for subsequent local processing. Make this the default CSV destination in the planned workflow. Preserve explicit output paths and separate the raw response cache from this input. | User specified the download location and approved the architecture. See [DEC-007](decisions/DEC-007/DEC-007.md). |
 | REQ-018 | approved | Separate retrieval from conversion. Provide reusable calculations in `lib/stabila.py`, annual EUR ↔ STB queries through `stabila.py` and a derived table at `target/stabila.csv`. Read the local data independently of the network. | User approval of the proposed workflow. Verify the planned interfaces against [architecture](ARCHITECTURE.md) and the reference examples. |
 
+## Approved web calculator
+
+The user approved this browser interface and version `0.3.0+m0` on 2026-12-28. It complements the separate Python work in REQ-017 and REQ-018.
+
+| ID | Status | Requirement | Authority / verification |
+| --- | --- | --- | --- |
+| REQ-019 | approved | Offer a responsive mobile PWA with inline interface styles, scripts and graphics. Detect Spanish or English from the device or browser. | User request and follow-up. Check narrow and desktop layouts in both languages. |
+| REQ-020 | approved | Synchronise three editable amounts for EUR in year A, STB and EUR in year B. Use independently selectable years and the monetary definition in REQ-014–016. | User selected the three-field interface. Verify editing each amount and changing both years. |
+| REQ-021 | approved | Fetch the user-maintained CSV at the project-relative path `data/depreciation.csv`. Prefer current network data and reuse previously cached valid data during interruptions. First use needs connectivity. | User specified the source and refresh model. Verify initial load, updated values, unavailable years and interrupted connections. |
+| REQ-022 | approved | Keep the entire web application in `html/`, including the page, manifest, service worker and installation icons. Preserve the sibling `data/` directory and use `../data/depreciation.csv` from the page. Support the repository prefix on GitHub Pages. | User requested the relocation and identified GitHub Pages as the intended host. Verify both local and project-prefixed URLs, installation resources and archive paths. See [DEC-009](decisions/DEC-009/DEC-009.md). |
+
 ## Out of scope and constraints
 
 - No unrelated application features, remote repository creation, commit, publication, deployment, dependency installation or unapproved modification of monetary methodology; REQ-008–011 explicitly authorize the historical extension and retained-value interface.
-- Python 3.10+ and standard library only (existing runtime contract); no persistent database or migrations. The testing runtime is recorded in DEVELOPMENT.md.
+- The Python tools use Python 3.10+ and the standard library only. The web interface uses native browser APIs. No database or migrations are required. The testing runtime is recorded in DEVELOPMENT.md.
 - In the current CLI, output and cache default to `target/` and `tmp/` respectively. REQ-017 changes the planned CSV destination only. Explicit output and cache paths remain supported.
 - The captured snapshot is reference evidence, not a current data feed. 2026 was incomplete at capture. Future refreshes are subject to API availability and revisions.

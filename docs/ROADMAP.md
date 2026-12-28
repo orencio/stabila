@@ -1,6 +1,6 @@
 # Roadmap
 
-TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-009](HANDOUT.md#ham-009--stabila-documentation). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
+TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-010](HANDOUT.md#ham-010--web-calculator). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
 
 | ID | Priority | Effort | Task | Dependencies | State | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -22,3 +22,5 @@ TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For th
 | TSK-016 | high | medium | Document the Stabila definition, annual examples and data workflow. | TSK-014 | complete | [DEC-006](decisions/DEC-006/DEC-006.md), [DEC-007](decisions/DEC-007/DEC-007.md), [example verification](DEVELOPMENT.md#stabila-example-verification). |
 | TSK-017 | high | medium | Make `data/depreciation.csv` the default CSV destination under REQ-017. | TSK-016 | planned | Verify explicit paths, metadata placement, JSON and cache compatibility. Document the default path change before release. |
 | TSK-018 | high | high | Implement the annual conversion library, CLI and derived table under REQ-014–016 and REQ-018. | TSK-016 | planned | Test the anchor, both directions, different download bases, missing indices and comparisons using the [reference values](../README.md#annual-stabila-values). |
+| TSK-019 | high | high | Deliver the responsive, bilingual EUR ↔ STB ↔ EUR PWA with network-first CSV refresh. | TSK-016 | complete | [DEC-008](decisions/DEC-008/DEC-008.md), [browser verification](DEVELOPMENT.md#web-calculator) and [tests](../tests/test_web.py). |
+| TSK-020 | high | medium | Move the complete PWA into `html/` while retaining the operator CSV in `data/`. | TSK-019 | complete | [REQ-022](REQUIREMENTS.md#approved-web-calculator), [DEC-009](decisions/DEC-009/DEC-009.md), [preview and Pages path checks](DEVELOPMENT.md#web-calculator), archive layout checks. |

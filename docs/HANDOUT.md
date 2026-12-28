@@ -2,6 +2,12 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-010 — Web calculator
+
+TSK-019 and its TSK-020 layout revision began on `main` at `13cf9c5` on 2026-12-28. The only pre-existing local changes were the user's untracked CSV and metadata under `data/`. Both remain outside the candidate. The user approved the calculator and version `0.3.0+m0`. The user authorised one commit and push to `origin/main` for TSK-019 and TSK-020. This approval excludes deployment and the operator data.
+
+The [changelog](CHANGELOG.md) lists the runtime, packaging, test and documentation changes. The worker and manifest, browser tests and architecture records were prepared in parallel and integrated with the page. See [development](DEVELOPMENT.md#web-calculator) for local launch, test results and physical-device verification limits. The operator updates the CSV independently. TSK-020 moves the page, manifest, worker and S̅ icons into [html/](../html/). Local checks cover `/html/` and `/stabila/html/`. The [Pages paths](../README.md#github-pages-paths) assume the project root contains both `html/` and `data/`. Use the new `stabila-pwa` ZIP for this layout. Publishing the CSV and enabling GitHub Pages require separate authorisation. TSK-017 and TSK-018 remain planned for the Python workflow.
+
 ## HAM-009 — Stabila documentation
 
 On 2026-12-28 work started on `main` at `0082bc2`, four local commits ahead of `origin/main`. The only pre-existing change was the user's untracked `data/` directory. Keep that CSV and metadata outside the documentation commit.

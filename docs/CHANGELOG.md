@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — 2026-12-28
+## 0.3.0+m0 — 2026-12-28 (unreleased)
+
+- **TSK-019 / REQ-019–021 / DEC-008** Add the responsive Spanish and English calculator in `html/index.html`, with three linked amounts, two years, a quote chart and validated CSV fallback. Use the approved S̅ symbol in the interface, favicon and installation icons. Provide the manifest and `html/sw.js` for cached access. Add the loopback preview in `util/serve_web.py`, package the web assets in `util/build_zip.py` and test browser behaviour in `tests/test_web.py`. Document use, architecture and verification in the README and project records. The user approved the minor version increment. CLI paths, calculations and migration requirements are unchanged.
+
+- **TSK-020 / REQ-022 / DEC-009** Group the five web assets in `html/` and fetch the sibling CSV with `../data/depreciation.csv`. Update the preview server, both archive layouts, browser tests and hosting documentation. The page now opens at `html/` and the web ZIP uses the `stabila-pwa` prefix. Existing flat preview archives are preserved. No change to the annual data or conversion formula.
+
+## 0.2.1+m0 — 2026-12-28
 
 - **TSK-016 / REQ-014–018** Document the Stabila reference unit, EUR 1,000 examples, calculation from a local CSV and planned workflow in the README, methodology and architecture. Record DEC-006 and DEC-007, requirements, verification and follow-up work. Documentation only. The CLI, default paths, version and user data are unchanged.
 

@@ -4,7 +4,64 @@
 
 The project uses the growth of broad money (M3) relative to real GDP, assuming constant money velocity. It uses Spanish data through 1998 and euro-area data from 1999. Stability means constant value **under this monetary model**. Individual prices and the purchasing power of a particular household can follow different paths.
 
-**Available today** — [Generate the annual data](#quick-start) with `depreciation.py` and [calculate STB from the CSV](#calculate-stb-from-the-csv). The [approved design](docs/ARCHITECTURE.md#stabila-workflow) includes a dedicated converter and a new default CSV location. Both are pending implementation.
+## Use the web calculator
+
+[Stabila](html/index.html) lets you compare two years in the browser. Edit **any** of the three amounts. Changing either year keeps the last amount you edited fixed and recalculates the other two. Swap years to reverse the comparison, or reset to EUR 1,000 in 2000 and the latest available year.
+
+| EUR in 2008 | STB | EUR in 2020 |
+| ---: | ---: | ---: |
+| 1,000.00 | 627.03 | 1,494.09 |
+
+The chart tracks the euro value of one STB from the first year to the second. Its percentage describes the change in that quote. The calculator uses unrounded ratios to update amounts and displays two decimal places. It uses Spanish for Spanish browser locales and English otherwise.
+
+### Run locally
+
+Place the annual CSV in `data/depreciation.csv` or [generate it](#prepare-a-stabila-input-file). From the repository root, start the Python 3.10+ preview server.
+
+```bash
+python -B util/serve_web.py
+```
+
+Open [Stabila on this computer](http://127.0.0.1:8000/html/). Stop the preview with Ctrl+C. Opening the HTML directly as a file bypasses the HTTP server needed to retrieve the CSV.
+
+### Use on a phone
+
+The calculator lives in `html/`. Keep the operator's `data/` directory alongside it. Both directories must be served from the same origin. Only the CSV is needed from `data/`.
+
+| Path relative to the project root | Purpose |
+| --- | --- |
+| `html/index.html` | Responsive calculator with inline CSS, calculation logic, SVG graphics and favicon |
+| `html/manifest.webmanifest` | App name, installation icons, start URL and scope |
+| `html/sw.js` | Network-first page and installation asset cache scoped to `html/` |
+| `html/icon-192.png`, `html/icon-512.png` | Home screen icons displaying S̅, an S with an overline |
+| `data/depreciation.csv` | Annual data maintained independently of the web assets |
+
+Run `python -B util/build_zip.py --web` to create `target/dist/stabila-pwa-0.3.0+m0.zip`. Extract it at the project root of the static site. It already contains the `html/` directory. Supply the CSV separately at `data/depreciation.csv`. The archive builder refuses to overwrite an existing file.
+
+Open the HTTPS site in the phone browser and use its install or home screen action where supported. The loopback preview above is accessible only on the computer running it. The web app requires no Python runtime on the host. Anyone with access to the site can download the CSV. Keep private files and metadata outside the published files.
+
+### GitHub Pages paths
+
+With [branch publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) from `main` and `/ (root)`, the project would use the following URLs.
+
+| Resource | URL |
+| --- | --- |
+| Calculator | `https://orencio.github.io/stabila/html/` |
+| Annual data | `https://orencio.github.io/stabila/data/depreciation.csv` |
+
+These paths assume the repository layout is preserved. The calculator entry point is `html/index.html`. Use the trailing slash on the directory URL. The local preview redirects its root to `/html/`. That redirect belongs to the Python preview server and does not apply to GitHub Pages.
+
+The page resolves `../data/depreciation.csv` from `/stabila/html/`, keeping the repository prefix. The manifest, worker and icons resolve within the page directory. See [DEC-009](docs/decisions/DEC-009/DEC-009.md) for the layout decision.
+
+The CSV must be included in the published files. Untracked data and local ZIPs do not appear on Pages automatically. Branch publishing can expose other files in the publishing directory. A dedicated Pages artifact can limit the site to `html/` and the public CSV.
+
+### Refresh the data
+
+Replace `data/depreciation.csv` when you have a new calculation. The page fetches `../data/depreciation.csv` when it opens, when connectivity returns or when you select **Refresh**. No rebuild is needed. The file must contain `year` and `monetary_index_base100` with a positive index for 2000. Blank indices remain unavailable, even if a different model has data.
+
+First use requires connectivity. If a download fails or a file is invalid, the page identifies the last valid copy and its local save date when available. That date records the download, not the publication date of the observations. Reopening while disconnected depends on the browser retaining the application cache and data. Entered amounts stay in the page and are discarded on reload.
+
+For the formulas and a standalone Python example see [Calculate STB from the CSV](#calculate-stb-from-the-csv). The [separate Python converter](docs/ARCHITECTURE.md#stabila-workflow) and change to the CLI's default output location remain planned.
 
 ## Annual Stabila values
 

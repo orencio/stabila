@@ -7,6 +7,44 @@
 - No package manager, external build system, lint/format config, type checker or CI is configured. The local checks use built-in unittest, AST parsing and a project/documentation check. Do not claim unconfigured checks have passed; see DEB-002. There are no repository-local required skills specified. If shared skills are added, synchronise `.agents/skills/` and `.claude/skills/`. The Library skill was used for local archive delivery, not as a runtime dependency.
 - Work from the Git checkout root. Check the branch and pending changes with `git status -sb` and the base commit with `git log -1 --oneline`. Follow [AGENTS.md](../AGENTS.md) for version increments and approval gates. Tests use isolated Git fixtures.
 
+## Web calculator
+
+The browser resolves `../data/depreciation.csv` relative to `html/index.html`. Keep the five application assets in `html/` and the operator input in the sibling `data/` directory. [DEC-009](decisions/DEC-009/DEC-009.md) records the hosting layout. See [README](../README.md#use-the-web-calculator) for usage and [DEC-008](decisions/DEC-008/DEC-008.md) for the network and cache design. The page runs directly from source without a frontend build step or external packages. `util/build_zip.py` includes the five web assets and excludes the operator's `data/` directory. Keep the worker's cache version in `html/sw.js` aligned with [VERSION](../VERSION) when releasing changes to the shell.
+
+### Web distribution
+
+```bash
+python -B util/build_zip.py --web
+```
+
+This creates `target/dist/stabila-pwa-0.3.0+m0.zip` with five assets under `html/`. Extract at the site project root and add `data/depreciation.csv` separately. Previous local `stabila-web` archives used a flat layout and cannot reproduce the new paths. The default `python -B util/build_zip.py` still packages the complete source tree under its original prefix. Both read `VERSION`, verify CRC and refuse existing destinations. The web archive needs the operator's separately supplied CSV. For mobile installation, see the [browser installation requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) and [service worker registration requirements](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register).
+
+### Preview and checks
+
+Run these commands from the checkout root. The preview needs the operator's CSV and binds to loopback port 8000. Open `http://127.0.0.1:8000/html/`. The preview redirects `/` and `/html` there and serves only the five assets and CSV. Stop it with Ctrl+C before reusing that port.
+
+```bash
+python -B util/serve_web.py
+```
+
+In another terminal, run the focused tests or the entire suite.
+
+```bash
+python -B -m unittest discover -s tests -p test_web.py -v
+python -B -m unittest discover -s tests
+python -B util/verify_project.py
+python -B depreciation.py --version
+git diff --check
+```
+
+A static test checks asset locations and manifest URLs in `tests/test_web.py`. The two browser tests run when `chromium` or `chromium-browser` is available. Otherwise unittest reports skips. They serve synthetic CSVs from an isolated subdirectory on an ephemeral loopback port and use temporary browser profiles under `tmp/tests/`. The tests cover both languages, narrow and wide layouts, unrounded conversions, all three inputs, years, reset, invalid amounts, decimal commas, quoted fields, pending values, data refresh, rejected replacement and cached recovery. They exclude the service worker to test CSV recovery independently.
+
+### PWA verification on 2026-12-28
+
+All 56 tests passed on Linux with Python 3.13.18, including both Chromium tests. The project verifier matched nine decisions and checked links in 21 documents. With Chromium 159 on Linux the calculator loaded the user-maintained CSV at `/html/` and under the simulated GitHub Pages prefix `/stabila/html/`. The worker scope followed the page directory in both runs. The CSV was retrieved from `/data/depreciation.csv` and `/stabila/data/depreciation.csv`, respectively. Desktop and mobile emulation at 1280, 390 and 320 CSS pixels showed no horizontal page overflow. The browser reported no installability errors and an active service worker. After an online visit, network emulation was switched offline and the page reloaded. It reported cached data, with EUR 1,000 in 2000 equal to 1,000 STB and EUR 2,562.46 in 2025. The 2026 row was pending. A physical phone installation and a public HTTPS deployment were not tested.
+
+To repeat manually, open the preview in a fresh browser profile, check the manifest and active worker in developer tools, wait for a successful CSV load, switch the network offline and reload. Check the saved-data indication and edit all three fields. Reconnect and verify that the page requests the CSV again. Use isolated data for refresh tests and keep the original snapshot intact.
+
 ## Setup and local launch
 
 ```bash
