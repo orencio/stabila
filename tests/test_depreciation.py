@@ -103,7 +103,8 @@ def install_fixtures(folder, base=2008, end=2011, short_year=2010):
         elif source.monthly:
             content = monthly_fixture(source, values, short_year)
         else:
-            content = annual_fixture(values)
+            flags = {str(len(values) - 1): "p"} if source.key == "real_gdp_ea" else None
+            content = annual_fixture(values, flags)
         path, meta = d.cache_paths(source, folder)
         path.write_bytes(content)
         meta.write_text(json.dumps({"url": source.url, "downloaded_utc": "SYNTHETIC TEST",
@@ -227,7 +228,14 @@ class TestCLI(unittest.TestCase):
                 rows=list(csv.DictReader(handle,delimiter=";"))
             self.assertEqual(len(rows),4); self.assertEqual(float(rows[0]["equivalent_amount_eur"]),1000)
             self.assertEqual(rows[2]["equivalent_amount_eur"],""); self.assertEqual(rows[3]["annual_change_pct"],"")
-            meta=json.loads(result.with_suffix(".csv.metadata.json").read_text()); self.assertEqual(meta["version"],d.VERSION)
+            self.assertEqual(rows[3]["data_status"], "provisional_or_flagged")
+            meta = json.loads(result.with_suffix(".csv.metadata.json").read_text())
+            self.assertEqual(meta["version"], d.VERSION)
+            self.assertEqual(meta["pending_years"], [2010])
+            weights = meta["logarithmic_weights"]
+            self.assertEqual(weights["m3_index"], -1)
+            self.assertEqual(weights["real_gdp_ea"], 1)
+            self.assertEqual(weights["hicp_es"], 0)
 
     def test_historical_offline_cli(self):
         with temporary_test_directory() as tmp:
@@ -266,7 +274,9 @@ class TestCLI(unittest.TestCase):
             with self.assertRaises(d.DataError): d.get_cached(src,folder,True,1,0)
 
     def test_version_file_and_cli_from_other_directory(self):
-        expected=(d.PROJECT_ROOT/"VERSION").read_text().strip(); self.assertEqual(d.VERSION,expected)
+        expected = (d.PROJECT_ROOT / "VERSION").read_text().strip()
+        self.assertRegex(expected, r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\+m(0|[1-9][0-9]*)$")
+        self.assertEqual(d.VERSION, expected)
         with temporary_test_directory() as tmp:
             cli=subprocess.run([sys.executable,"-B",str(d.PROJECT_ROOT/"depreciation.py"),"--version"],cwd=tmp,capture_output=True,text=True,check=True)
         self.assertEqual(cli.stdout.strip(),expected)
@@ -279,7 +289,11 @@ class TestCLI(unittest.TestCase):
                 for fmt in ("csv","json"):
                     with self.subTest(format=fmt):
                         self.assertEqual(invoke(["--end-year","2011","--offline","--format",fmt]),0)
-                        self.assertTrue((project/"target"/f"depreciation.{fmt}").is_file())
+                        out = project / "target" / f"depreciation.{fmt}"
+                        self.assertTrue(out.is_file())
+                        metadata = json.loads(out.with_suffix(f".{fmt}.metadata.json").read_text())
+                        self.assertEqual(metadata["version"], d.VERSION)
+                        self.assertEqual({Path(s["cache_file"]).parent for s in metadata["sources"]}, {cache})
                         self.assertFalse(Path(f"depreciation.{fmt}").exists())
 
     def test_explicit_relative_paths_stay_relative_to_caller(self):
@@ -288,6 +302,8 @@ class TestCLI(unittest.TestCase):
             with working_directory(caller):
                 self.assertEqual(invoke(["--end-year","2011","--offline","--cache-dir","cache","--output","results/out.csv"]),0)
             self.assertTrue((caller/"results"/"out.csv").is_file())
+            metadata = json.loads((caller / "results" / "out.csv.metadata.json").read_text())
+            self.assertEqual({Path(s["cache_file"]).parent for s in metadata["sources"]}, {Path("cache")})
 
     def test_network_request_user_agent_uses_application_version(self):
         with temporary_test_directory() as tmp:
@@ -295,7 +311,8 @@ class TestCLI(unittest.TestCase):
             with patch.object(d,"urlopen") as urlopen:
                 urlopen.return_value.__enter__.return_value.read.return_value=payload
                 contents,_=d.get_cached(src,folder,False,1,0)
-                self.assertEqual(contents,payload); self.assertIn(d.VERSION,urlopen.call_args.args[0].get_header("User-agent"))
+                self.assertEqual(contents, payload)
+                self.assertEqual(urlopen.call_args.args[0].get_header("User-agent"), f"EuroDepreciation/{d.VERSION}")
 
     def test_range_before_1975_rejected(self):
         with self.assertRaises(SystemExit),contextlib.redirect_stderr(io.StringIO()):

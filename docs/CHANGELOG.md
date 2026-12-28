@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-28
+
+- **TSK-012** Consolidate the redundant Spanish test module into `tests/test_depreciation.py`. Restore unittest discovery and preserve checks for flags, provenance, weights and paths.
+
+No breaking changes or migrations.
+
 ## 0.2.0+m0 — 2026-12-28 (user-specified application version)
 
 - **TSK-006 / REQ-008–009, DEC-004:** Add the historical-source adapter (now `lib/historical_sources.py`) with historical Spanish M3 (IMF/FRED), annual GDP and consumption (WDI), and separate national CPI. Six historical source queries checked against live APIs. Strict parser tests cover malformed, absent, or mismatched observations.
