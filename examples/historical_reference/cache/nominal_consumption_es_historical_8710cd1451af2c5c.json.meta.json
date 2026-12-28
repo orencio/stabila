@@ -1,0 +1,7 @@
+{
+  "url": "https://api.worldbank.org/v2/country/ESP/indicator/NE.CON.PRVT.CN?date=1975%3A1998&format=json&per_page=1000&source=2",
+  "downloaded_utc": "2026-12-28T12:34:30.442733+00:00",
+  "sha256": "e61910246b1fbeaacb5d2b0969650958cfe0a9d50059da701a4392d628423a2e",
+  "mode": "online",
+  "cache_file": "tmp/historical-live-cache/nominal_consumption_es_historical_8710cd1451af2c5c.json"
+}

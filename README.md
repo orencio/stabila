@@ -1,133 +1,146 @@
-# Euro monetary depreciation
+# Euro and peseta monetary depreciation
 
-A standalone Python command-line tool that estimates the annual equivalent of a base amount in euros, starting in 2008 by default. It compares monetary expansion with published consumer price indices and implicit deflators for Spain and the euro area.
+A Python CLI estimating how much economic value an unchanged nominal amount retains each year, for inclusive annual ranges from 1975 to the current year. Its default base is EUR 1,000 in 2008.
 
-The default monetary scenario is adjusted euro-area M3 divided by real euro-area GDP, under a constant-velocity assumption. It estimates monetary expansion per unit of real output, **not measured consumer inflation** or the exact purchasing-power loss of an individual household.
+The default monetary scenario uses growth of broad money (M3) relative to real GDP, assuming constant money velocity: Spain through 1998, then the euro area from 1999. It is a theoretical estimate of monetary depreciation, **not measured consumer inflation**. Separate comparisons use a Spanish national CPI, harmonised consumer price indices (HICP), national-accounts deflators and uncorrected growth in the monetary measure.
 
 ## Requirements
 
 - Python 3.10 or later (standard library only; no external packages to install).
-- Internet access for fresh ECB and Eurostat data, or matching cached responses for offline use.
-- `euro_depreciation.py` is self-contained; no separate version file is required. Its standalone English interface is version `2.0.0+m0` (no database migrations).
+- Internet access for the ECB, Eurostat, World Bank and historical IMF data via FRED, or matching cached responses for offline use.
+- Extract the complete project and run the entry point `depreciation.py`. Keep the `lib/` package, including `lib/historical_sources.py`, alongside the entry point; the historical source helpers are imported automatically, not executed separately. The user-specified application version is `0.2.0+m0`, defined in [VERSION](VERSION); no database migrations are required.
 
 ## Quick start
 
-Place `euro_depreciation.py` in a directory of your choice and open a terminal there.
+From the project directory:
 
 ```bash
 python --version
-python euro_depreciation.py --help
-python euro_depreciation.py --version
+python depreciation.py --help
+python depreciation.py --version
 ```
 
-Generate the annual table for EUR 1,000 in 2008 through 2026:
+Generate a monetary estimate of the value retained by EUR 1,000 from 1975 through 2026:
 
 ```bash
-python euro_depreciation.py --base-year 2008 --end-year 2026 --base-amount 1000 --decimal-comma
+python depreciation.py --base-year 1975 --end-year 2026 --base-amount 1000 --decimal-comma
 ```
 
-The default output is `target/depreciation.csv`, relative to the script directory. Original source responses and integrity metadata are stored in `tmp/cache_depreciation/`. A companion `target/depreciation.csv.metadata.json` records sources, download timestamps, hashes, model weights, flags and unavailable years. The directories are created automatically when needed.
+For dates before 1999, the amount is expressed in a retrospective euro-equivalent unit using the irrevocable conversion rate of 166.386 pesetas (ESP) per EUR; EUR 1,000 represents ESP 166,386. This is a fixed presentation convention, not a contemporaneous exchange rate or a claim that euros existed in Spain in 1975.
+
+The default output is `target/depreciation.csv` relative to the project script. Source responses and integrity metadata are stored in `tmp/cache_depreciation/`. A companion `target/depreciation.csv.metadata.json` records sources, capture timestamps, hashes, model weights, regimes, flags and unavailable years. The directories are created automatically when needed.
+
+### How to interpret an amount
+
+For a cumulative cost factor F relative to the chosen base year, the result is `base_amount / F`, expressed in base-year euros. This is the estimated remaining value of an unchanged nominal amount, not the current amount required to preserve purchasing power.
+
+For complete data crossing the monetary transition, the program chains Spanish annual growth through 1998 with euro-area growth from the 1998-to-1999 comparison onward. It does not divide country-level monetary stocks by euro-area levels. A missing annual link leaves subsequent cross-regime results pending. In a wholly historical or wholly euro-era range, a later valid observation can still be compared directly to its base, but annual changes across missing years remain blank. No missing observations are interpolated.
 
 ## Command-line options
 
 | Option | Description | Default |
 | --- | --- | --- |
 | `-h`, `--help` | Display usage, options and descriptions, then exit. | — |
-| `--version` | Display the script version and exit. | — |
-| `--base-year YEAR` | Initial reference year. Must be at least 1999. | `2008` |
-| `--end-year YEAR` | Last year included. Must be between the base year and the current year. | Current year |
-| `--base-amount EUR` | Positive, finite amount in euros in the base year. | `1000.0` |
+| `--version` | Display the application version and exit. | — |
+| `--base-year YEAR` | Initial reference year, at least 1975. | `2008` |
+| `--end-year YEAR` | Inclusive final year, between base year and current year. | Current year |
+| `--base-amount EUR` | Positive, finite nominal amount expressed in euros in the base year. | `1000.0` |
 | `--model MODEL` | Primary model for the `equivalent_amount_eur` column. Other available models are also included. | `monetary` |
 | `--output PATH` | Output file path. Relative paths supplied explicitly are relative to the working directory. | `target/depreciation.csv` or `target/depreciation.json`, next to the script |
 | `--format {csv,json}` | Choose semicolon-delimited CSV or JSON output. | `csv` |
 | `--decimal-comma` | Use a comma as the decimal separator in CSV. Not valid for JSON. | Disabled |
-| `--cache-dir PATH` | Directory containing raw responses and their SHA-256 metadata. Explicit relative paths are relative to the working directory. | `tmp/cache_depreciation/`, next to the script |
-| `--offline` | Read only existing cached responses for the exact year range; do not make network requests. | Disabled |
+| `--cache-dir PATH` | Directory containing raw responses and their SHA-256 metadata; explicit relative paths refer to the working directory. | `tmp/cache_depreciation/`, next to the script |
+| `--offline` | Read only existing cached responses for the exact source queries; do not make network requests. | Disabled |
 | `--timeout SECONDS` | Positive per-request timeout in seconds. | `25.0` |
-| `--retries N` | Number of additional retries for transient network failures, from 0 to 5. | `1` |
-| `--strict` | Fail if a comparison source is unavailable or a complete historical year is missing for the selected model. | Disabled |
+| `--retries N` | Additional retries for transient network failures, from 0 to 5. | `1` |
+| `--strict` | Fail for unavailable applicable comparison sources or incomplete historical years in the selected model; see the legacy-cache note below. | Disabled |
 
 ## Models
 
-For each source series \(X\), define its base-year-normalised factor as \(X_t / X_b\). The model factor is the product of those ratios raised to the specified exponents. The equivalent amount is the base amount multiplied by the model factor. Source weights are logarithmic exponents, not percentages of a combined basket. All sources not listed for a particular model have exponent zero for that model.
+The weights shown below are logarithmic exponents of the annual **cost** factor. The corresponding retained-value factors use the inverse signs. Sources not listed for a model have exponent zero. These models are presented independently, not combined using arbitrary weights.
 
-| Model (`--model`) | Source series and exponents | Interpretation |
+| Model (`--model`) | Through 1998 | From 1999 |
 | --- | --- | --- |
-| `monetary` (default) | `m3_index` (+1), `real_gdp_ea` (−1) | Adjusted M3 expansion per unit of real euro-area output, assuming constant velocity. |
-| `hicp-es` | `hicp_es` (+1) | Published Spanish Harmonised Index of Consumer Prices (HICP). |
-| `hicp-ea` | `hicp_ea` (+1) | Published euro-area HICP. |
-| `consumption-deflator` | `nominal_consumption_es` (+1), `real_consumption_es` (−1) | Implicit Spanish household and non-profit institutions serving households (NPISH) consumption deflator. |
-| `gdp-deflator-ea` | `nominal_gdp_ea` (+1), `real_gdp_ea` (−1) | Implicit euro-area GDP deflator. |
-| `gross-m3` | `m3_index` (+1) | Gross adjusted M3 expansion without real GDP adjustment. |
+| `monetary` | Spanish M3 stock (+1) / growth correction from Spanish real GDP (−1) | Adjusted euro-area M3 index (+1), real euro-area GDP (−1) |
+| `gross-m3` | Spanish M3 stock (+1) | Adjusted euro-area M3 index (+1) |
+| `gdp-deflator-ea` | Spanish nominal GDP (+1), real GDP (−1), historical predecessor | Euro-area nominal GDP (+1), real GDP (−1) |
+| `consumption-deflator` | Spanish nominal consumption (+1), real consumption (−1), WDI | Same geography and exponents, Eurostat |
+| `cpi-es` | Spanish national CPI (+1) | Spanish national CPI (+1) |
+| `hicp-es` | Spanish HICP (+1) only if observations are available | Spanish HICP (+1) |
+| `hicp-ea` | Euro-area HICP (+1) only if observations are available | Euro-area HICP (+1) |
+
+The HICP models require the corresponding genuine HICP data for the comparison; they are not backfilled with the Spanish national CPI. The CLI rejects base years before 1996 for selected HICP models; actual source values are still required. A pre-HICP base year cannot be used to calculate HICP retained value across an unobserved earlier period.
 
 ### Examples
 
 ```bash
-# Choose Spanish HICP as the primary model.
-python euro_depreciation.py --end-year 2026 --model hicp-es --output target/hicp-es.csv
+# Spain-only historical interval.
+python depreciation.py --base-year 1975 --end-year 1998
+
+# Historical price comparison on the Spanish national CPI.
+python depreciation.py --base-year 1975 --end-year 2026 --model cpi-es
+
+# Euro-era Spanish HICP.
+python depreciation.py --base-year 2008 --end-year 2026 --model hicp-es
 
 # Choose the implicit Spanish household consumption deflator.
-python euro_depreciation.py --end-year 2026 --model consumption-deflator --output target/consumption.csv
+python depreciation.py --base-year 1975 --end-year 2026 --model consumption-deflator --output target/consumption.csv
 
-# Export full-precision JSON.
-python euro_depreciation.py --end-year 2026 --format json --output target/depreciation.json
+# Export JSON.
+python depreciation.py --base-year 1975 --end-year 2026 --format json --output target/depreciation.json
 
-# Use strict validation for a completed historical period.
-python euro_depreciation.py --base-year 2008 --end-year 2025 --strict
-
-# Repeat from previously captured source responses, without network access.
-python euro_depreciation.py --base-year 2008 --end-year 2026 --offline --cache-dir examples/reference/cache --output target/reference.csv
+# Replay the retained modern source snapshot offline.
+python depreciation.py --base-year 2008 --end-year 2026 --offline --cache-dir examples/reference/cache --output target/reference.csv
 ```
 
-The offline example requires the reference cache from the earlier project archive. If you have it, use its actual directory path. The earlier capture contains eight ECB/Eurostat series retrieved on 28 December 2026. Its 19 annual rows cover 2008–2026; 2026 was pending at capture (10 monthly M3 observations). This is historical reference data, not a guarantee of current data availability. The English script can read the original cache by matching the source URL fingerprint and verifying the URL and SHA-256; it does not rewrite it in offline mode.
+The new [historical reference capture](examples/historical_reference/README.md) contains genuine 1975–1998 responses. Replay that complete range without a network:
 
-## Data sources
+```bash
+python depreciation.py --base-year 1975 --end-year 1998 --offline --strict --cache-dir examples/historical_reference/cache --output target/historical-replay.csv
+```
 
-| Source key | Provider | Data |
+The included [reference snapshot](examples/reference/README.md) contains eight original ECB/Eurostat series captured on 28 December 2026, with 18 complete years (2008–2025) and a pending 2026 row (ten monthly M3 observations). This example preserves the old raw responses and receipts; it cannot provide the new historical Spanish inputs or national CPI. For an offline replay with this cache, Spanish CPI is unavailable and is an optional additional comparison unless selected as the primary model. The original captured CSV used the old purchasing-power-preserving current-amount formula: its output amounts must not be byte-compared with the new retained-value results as if they were the same metric.
+
+## Data sources and availability
+
+| Data | Through 1998 | From 1999 |
 | --- | --- | --- |
-| `m3_index` | European Central Bank (ECB), BSI | Adjusted index of euro-area M3 notional stocks; monthly. |
-| `real_gdp_ea` | Eurostat, `nama_10_gdp` | Euro-area real GDP (chain-linked volume index). |
-| `m3_stock` | ECB, BSI | Month-end euro-area M3 stock, EUR millions; monthly. |
-| `nominal_gdp_ea` | Eurostat, `nama_10_gdp` | Euro-area nominal GDP, EUR millions. |
-| `hicp_es` | Eurostat, `prc_hicp_ainr` | Spanish all-items annual-average HICP. |
-| `hicp_ea` | Eurostat, `prc_hicp_ainr` | Euro-area all-items annual-average HICP. |
-| `nominal_consumption_es` | Eurostat, `nama_10_gdp` | Spanish household and NPISH final consumption at current prices, EUR millions. |
-| `real_consumption_es` | Eurostat, `nama_10_gdp` | Corresponding chain-linked real consumption index. |
+| Broad money | IMF historical Spanish M3 stock via FRED, `MYAGM3ESM189N` | ECB adjusted M3 index, BSI |
+| Real GDP | World Bank WDI, `NY.GDP.MKTP.KN` | Eurostat, `nama_10_gdp`, euro area |
+| Nominal GDP | WDI, `NY.GDP.MKTP.CN` | Eurostat, `nama_10_gdp`, euro area |
+| Nominal/real Spanish consumption | WDI, `NE.CON.PRVT.CN` / `NE.CON.PRVT.KN` | Eurostat, `nama_10_gdp`, Spain |
+| Spanish national CPI | WDI, `FP.CPI.TOTL` | WDI, `FP.CPI.TOTL` |
+| Spanish/euro-area HICP | Eurostat where available | Eurostat, `prc_hicp_ainr` |
+| M3 stock for approximate velocity | Historical M3 stock (ESP), converted to EUR for comparison to WDI nominal GDP | ECB BSI, monthly outstanding stock in EUR millions |
 
-Official data endpoints:
+Provider access:
 
-- [ECB Data Portal](https://data.ecb.europa.eu/) — `https://data-api.ecb.europa.eu/service/data/BSI/`
-- [Eurostat Data Browser](https://ec.europa.eu/eurostat/databrowser/) — `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/`
+- [ECB Data Portal](https://data.ecb.europa.eu/) and [Eurostat Data Browser](https://ec.europa.eu/eurostat/databrowser/) for the eight retained modern series.
+- [IMF M3 Spain via FRED](https://fred.stlouisfed.org/series/MYAGM3ESM189N) and [World Bank indicators](https://data.worldbank.org/) for historical Spanish series.
+- See [methodology](docs/METHODOLOGY.md) for all identifiers, exact datasets, filters, query contracts, limitations and provenance.
 
-The metadata file contains the exact URL for each series, including its dataset filters, year range and data format. ECB monthly observations are averaged only when all twelve months are available. Eurostat annual observations are used directly. Incomplete years yield blank CSV values or JSON `null`; published observations remain subject to revision.
+Monthly monetary observations are averaged only when all twelve valid months are present. Annual observations are used directly. Incomplete years yield blank values or JSON `null` for the affected calculations. Explicit comparisons can be unavailable even when the primary model is available. All published data remain subject to revision.
 
-## Output columns
+## Output and compatibility
+
+The principal fields are:
 
 | Column | Meaning |
 | --- | --- |
 | `year` | Calendar year. |
-| `equivalent_amount_eur` | Base amount adjusted by the selected model. |
-| `annual_change_pct` | Change in the equivalent amount from the immediately preceding year. |
-| `cumulative_change_pct` | Change in the equivalent amount from the base year. |
-| `model_value_loss_pct` | Loss of model-implied value of the original nominal amount, measured as `100 × (1 − base_amount / equivalent_amount_eur)`. |
-| `model_index_base100` | Selected model's cumulative index, with base year 100. |
-| `model`, `indices_used` | Primary model and source exponents. |
-| `data_status`, `model_flags` | Data availability/revision status and source flags. |
-| `m3_months_available`, `m3_stock_months_available` | Monthly observations available for the respective M3 series. |
-| Each source key, its `_change_pct` and `_flag` | Source value, year-on-year change, and source observation flag. |
-| `monetary_amount_eur`, `hicp_es_amount_eur`, `hicp_ea_amount_eur`, `consumption_deflator_es_amount_eur`, `gdp_deflator_ea_amount_eur`, `gross_m3_amount_eur` | Equivalent amount calculated independently for each model. |
-| `<model>_index_base100` | Associated base-100 model indices (`monetary`, `hicp_es`, `hicp_ea`, `consumption_deflator_es`, `gdp_deflator_ea`, `gross_m3`). |
-| `monetary_vs_hicp_difference_pct` | Percentage difference between monetary and Spanish HICP factors. |
-| `approx_m3_velocity` | Approximate annual turnover, nominal euro-area GDP divided by annual-average M3 stock. |
-| `implied_velocity_index_base100` | Implied velocity factor derived from the GDP deflator and monetary model; diagnostic only. |
-| `sources_with_data` | Source keys available for that year. |
+| `equivalent_amount_eur` | Estimated retained value of the unchanged nominal amount, in base-year euros. |
+| `annual_change_pct` | Change in retained value from the immediately preceding year. |
+| `cumulative_change_pct` | Change in retained value from the base year. |
+| `model_value_loss_pct` | Model-implied percentage loss: `100 × (1 − retained_amount/base_amount)`. |
+| `model_index_base100` | Retained-value index with base year 100. |
+| `monetary_area`, `monetary_regime`, `currency` | Current year's monetary geography, historical regime and currency. |
+| `model`, `indices_used`, `data_status`, `model_flags` | Selected model, applicable retained-value exponents, availability and source flags. |
+| `*_amount_eur` and corresponding `*_index_base100` | Retained-value estimate and index for each independent model. |
 
-CSV output uses UTF-8 with a byte-order mark and a semicolon separator, rounding numeric strings to 10 significant digits. JSON retains floating-point precision. Calculations do not use intermediate rounding. Missing years are not skipped when calculating annual change.
+The full [results dictionary](docs/METHODOLOGY.md) documents source columns, monthly coverage and velocity diagnostics. CSV uses UTF-8 with a byte-order mark and semicolons, serialising floats to ten significant digits. JSON uses floating-point precision. Missing years are not skipped when calculating annual change.
 
-## Compatibility with the previous project
+The complete pre-extension reference snapshot and Spanish source methodology are retained as historical evidence. The 1999+ source definitions and retained-value formulas remain those of the previous standalone English script; the new historical regime, distinct CPI comparison and extra provenance fields extend its table schema. The old Spanish CLI names and required-current-amount outputs are not the current interface.
 
-The standalone English edition translates CLI arguments, model names, source identifiers, output columns, metadata fields and messages. The calculation methodology and upstream data-series identifiers are unchanged. Existing CSV/JSON consumers and commands written for the Spanish interface must use the new names. The old cached raw responses remain readable for the same query year range; newly downloaded responses use English filenames and metadata keys.
+The application has no persistent database. `bin/`, `tmp/` and `target/` are local/generated directories and excluded from the source archive. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for actual checks and supported toolchain, and [REQUIREMENTS.md](docs/REQUIREMENTS.md) for approved scope.
 
-The previous archive's `docs/METHODOLOGY.md` remains a reference for the methodology, and its `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DECISIONS.md` and `LICENSE` document the original project. Those files retain the previous interface and version references; use this README for the English script's command-line usage. The previous archive is not modified by these two standalone files.
-
-`bin/`, `tmp/` and `target/` are local/generated directories and should remain excluded from Git. No database or migration is required. The English script has been checked on Linux with Python 3.12 using the previous offline snapshot; refreshed network retrieval and other platforms were not re-tested for this translation.
+**Verification of this candidate:** all 51 automated tests passed; the live 1975–1998 CLI produced 24 complete monetary-model rows. The earlier modern cache replay also passed. All six Eurostat 1998–1999 bridge queries returned both annual observations, but the ECB M3 index and stock bridge requests timed out repeatedly. Consequently, a full live mixed-regime run is not certified; the bridge is tested with synthetic observations. Internet access to the ECB series is needed for such a run, and the programme will not substitute or invent missing data.

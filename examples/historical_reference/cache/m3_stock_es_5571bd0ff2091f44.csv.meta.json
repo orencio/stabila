@@ -1,0 +1,7 @@
+{
+  "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=MYAGM3ESM189N&cosd=1975-01-01&coed=1998-12-01",
+  "downloaded_utc": "2026-12-28T12:34:21.697439+00:00",
+  "sha256": "ef4a33d1a8571d6c78f1fbfd2abe51d36a66fa3d248d9eb26fdbc95d2d591cce",
+  "mode": "online",
+  "cache_file": "tmp/historical-live-cache/m3_stock_es_5571bd0ff2091f44.csv"
+}

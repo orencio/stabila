@@ -1,0 +1,7 @@
+{
+  "url": "https://api.worldbank.org/v2/country/ESP/indicator/NE.CON.PRVT.KN?date=1975%3A1998&format=json&per_page=1000&source=2",
+  "downloaded_utc": "2026-12-28T12:34:34.065205+00:00",
+  "sha256": "a4fffead4258a06f0042bc39386945aded7cdd9848ff9dd42260e09247f0457a",
+  "mode": "online",
+  "cache_file": "tmp/historical-live-cache/real_consumption_es_historical_be5fba769d20e3f8.json"
+}

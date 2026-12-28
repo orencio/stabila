@@ -2,58 +2,48 @@
 
 ## Toolchain and source of truth
 
-- Supported runtime: Python 3.10+ standard library, no external dependencies; `requirements.txt` documents this. Verified environment: Python 3.12.16 on Linux and Git 2.56.1. No package install, restore or upgrade was required or executed.
-- `VERSION` is the authoritative application version. Format is `a.b.c+mN`: SemVer numeric precedence ignores build metadata, which here records required migration level. This project has no database or migration assets, so `m0` is used. Current version `1.0.1+m0` adapts the previous `1.0.0` standalone package in one local candidate. It is not a published release. New `--version`, generated metadata, request user agent and archive name all use the authoritative value. No parallel metadata-only release or incompatible version masking is permitted.
-- No package manager, external build system, lint/format config, type-checker or CI was required for the CLI. This candidate uses Python's built-in unittest and a static project/documentation check. Do not claim unconfigured checks have passed; see DEB-002. There are no repository-local required skills specified. `.agents/skills/` and `.claude/skills/` do not exist in this candidate; if added, vendored shared skills must be synchronised in both discovery paths. ChatGPT Library skill was used for local archive delivery, not as a runtime dependency.
-- The source repository was not provided with a `.git/` history. This candidate does not initialise a distribution repository, create a commit or push to a remote. The only `git init` used in verification is an isolated temporary fixture.
+- Runtime: Python 3.10+ using only standard library, no packages to install (`requirements.txt`); verified Python 3.12.16 on Linux. No dependency installations, restores, upgrades or third-party renderer were run. The available Git version at project creation was 2.56.1.
+- `VERSION` is authoritative, used by `depreciation.py`, request user agent, metadata and archive name. The historical extension is version `0.2.0+m0`, as expressly specified by the user. Prior agent-assigned draft labels are not authorised application versions. The filename change is explicitly requested and documented; no release was published. SemVer numeric precedence ignores build metadata, which here records no migrations (`m0`); there is no database or migration manifest. Previous archives and the prior standalone script were not edited.
+- No package manager, external build system, lint/format config, type checker or CI is configured. The local checks use built-in unittest, AST parsing and a project/documentation check. Do not claim unconfigured checks have passed; see DEB-002. There are no repository-local required skills specified. If shared skills are added, synchronise `.agents/skills/` and `.claude/skills/`. The Library skill was used for local archive delivery, not as a runtime dependency.
+- There is no supplied `.git/` history or branch. This is a separate local candidate copy; no commit, push, deployment or publication is authorised. Isolated Git fixtures are used only for tests.
 
 ## Setup and local launch
 
-No packages are needed. From the project root (or invoke the project script with an absolute path):
-
 ```bash
 python --version
-python -B depreciacion.py --version
-python -B depreciacion.py --help
+python -B depreciation.py --version
+python -B depreciation.py --help
 ```
 
-Run against the captured example offline:
+Fresh example for arbitrary dates starting from 1975 (network and provider access required):
 
 ```bash
-python -B depreciacion.py --anio-fin 2026 --offline --cache-dir examples/reference/cache --salida target/reference-check.csv
-cmp target/reference-check.csv examples/reference/depreciacion_2008_2026.csv
+python depreciation.py --base-year 1975 --end-year 2026 --base-amount 1000 --decimal-comma
 ```
 
-The preceding exact commands ran successfully against the candidate: the generated CSV matched the historical CSV byte for byte. 19 annual rows; eight available source series; 2026 pending; 2008 base amount EUR 1,000. New metadata carries the current application version. Source evidence and original inputs were checked for SHA-256/byte equality with the previous package. No fresh API calls were made during project adaptation; see DEB-005. For a refreshed result, independently run the CLI without `--offline`, with public API access, observing source usage limits and project permissions:
-
-```bash
-python depreciacion.py --anio-base 2008 --anio-fin 2026 --importe-base 1000 --decimal-coma
-```
-
-This last live command is a future-use example, not an executed check for the current candidate. The earlier reference capture successfully retrieved the eight series. Do not infer the current availability of newer annual data from the preserved snapshot.
+This full mixed-range command is an example, not a certified completed live run. The source layer needs both years of the euro-area series in 1998 and 1999 to bridge the regimes. No cross-area stock division or substitution is performed if a query fails.
 
 ## Repository map and generated files
 
-- `depreciacion.py`: direct runtime entry point. User-supplied paths are relative to the caller if not absolute. Default generated output and cache paths now resolve from the project root, even if the script is invoked elsewhere. Previous standalone root defaults are **not migrated automatically**; use `--salida depreciacion.csv` and `--cache-dir .cache_depreciacion` explicitly to reuse the old caller-relative layout if needed.
-- `docs/`: requirements, documentation, traceability, and unchanged original source evidence. `examples/reference/`: original captured responses, checksums and historic example. Both are tracked source/reference inputs, not disposable caches.
-- `tests/`: executable unittest suite. `util/`: reusable cleanup, project checks and archive builder.
-- `tmp/`: local disposable tests, cached responses and diagnostics. `target/`: generated estimates and release artifacts. `target/dist/`: final distributable. `/bin/`: reserved local executables/tool environments if needed. All three are explicitly ignored by Git and omitted from archives. The legacy `/.cache_depreciacion/` path is also ignored.
-- Application output writes are not a transactional multiprocess database; use separate `--cache-dir` and `--salida` per concurrent run. The offline source snapshot is never modified by normal replay. See DEB-003 and DEB-004.
+- `depreciation.py` is the entry point; `lib/historical_sources.py` contains historical source descriptors and parsers. Keep the `lib/` package (including its `__init__.py`) and `VERSION` alongside `depreciation.py`. Default generated output uses `target/depreciation.csv` or JSON and cache uses `tmp/cache_depreciation/` under the script directory; explicit `--output`/`--cache-dir` paths remain caller-relative when not absolute.
+- `docs/`, `examples/reference/` (prior modern capture), `examples/historical_reference/` (new live historical capture), `tests/`, `util/` are maintained project sources/reference data.
+- `tmp/`, `target/`, `target/dist/`, and root `bin/` are local/generated; ignored by Git and omitted from archives. The legacy `/.cache_depreciacion/` path is ignored too.
+- Ordinary cache/output files are not transactional or marked for automated deletion. Use separate cache/output paths per concurrent process (DEB-003/004). The captured reference datasets are never changed by normal offline replay.
 
 ## Cleanup utility
 
-`util/cleanup.py` provides a **conservative, POSIX-only** guard for opt-in disposable task directories. Requires Python standard-library directory descriptors, `O_NOFOLLOW` and `flock`; Windows or unsupported environments fail closed. Git is only consulted when an enclosing repository exists; a resource is preserved if its tracked-file status cannot be verified.
+`util/cleanup.py` provides a conservative **POSIX-only** guard for opt-in disposable task directories using directory descriptors, `O_NOFOLLOW` and cooperative advisory locks. Unsupported environments fail closed; tracked/unverifiable resources are protected.
 
 ```bash
 python -B util/cleanup.py --help
-python -B util/cleanup.py
+python -B util/cleanup.py --scope all
 python -B util/cleanup.py --scope temporary
 python -B util/cleanup.py --scope build
 python -B util/cleanup.py --scope debug
 python -B util/cleanup.py --scope distribution --include-dist
 ```
 
-These are dry-run modes. `--scope all` is default and skips `target/dist/` unless explicitly paired with `--include-dist`. Distribution cleanup requires the separate `--include-dist` flag. `--apply` is deliberately not the default; it deletes **only** eligible, owned and sealed workspaces. Obtain applicable approval before using it, particularly for release artifacts. No apply command against the real project was executed; only isolated fixtures exercised that mode. The utility reports `would remove`, `removed`, `skipped`, and `failed`; deletion failures produce exit code 1. Skips are intentional preservation, not failed deletion.
+All are dry runs. `--scope all` skips `target/dist/` unless explicitly paired with `--include-dist`. Distribution cleanup requires the separate `--include-dist` flag and appropriate approval for deletion. `--apply` is deliberately not the default and is permitted only for eligible, owned and sealed workspaces. No `--apply` on the real candidate has been executed; isolated regression fixtures exercise deletion. Reports distinguish `would remove`, `removed`, `skipped`, `failed`. The utility returns non-zero for deletion failures. Unmarked resources are preserved intentionally.
 
 Producer opt-in example (a new workspace, never an existing directory):
 
@@ -65,42 +55,49 @@ with owned_workspace(Path.cwd(), "temporary", "my-job") as workspace:
     (workspace / "result.txt").write_text("disposable generated data", encoding="utf-8")
 ```
 
-The producer must close resources before context exit and never reopen or modify the sealed workspace. Category mapping: `temporary` → `tmp/`, `build` → `target/`, `debug` → `tmp/debug/` (or `target/debug/` with `debug_target=True`), and `distribution` → `target/dist/`. The utility uses cooperative lock ownership, exact metadata manifests, directory-relative operations, Git protection and symlink/hard-link checks. Unmarked, modified, aborted or active resources are preserved; an arbitrary uncooperative process or hostile same-user filesystem race cannot be detected universally. The current CLI's unmarked outputs and cache are deliberately not eligible; no automatic deletion is promised. Do not add a marker manually to adopt existing files. Reference artifacts are never in cleanup scope.
+Close resources before exiting and never reopen/modify sealed workspaces. `temporary` → `tmp/`, `build` → `target/`, `debug` → `tmp/debug/` (or `target/debug/` with `debug_target=True`), `distribution` → `target/dist/`. The guard verifies exact metadata manifests, locks, links and Git protection. Arbitrary uncooperative processes cannot be detected universally. Do not add a marker manually to adopt existing files; reference artifacts are out of scope.
 
-## Documentation, static and test checks
+## Verification record
+
+### Automated and offline checks
 
 ```bash
 python -B -m unittest discover -s tests -v
 python -B util/verify_project.py
-python -B -c "import ast, pathlib; paths=[pathlib.Path('depreciacion.py'),*pathlib.Path('tests').glob('*.py'),*pathlib.Path('util').glob('*.py')]; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in paths]; print('Parsed', len(paths), 'Python sources')"
+python -B depreciation.py --base-year 1975 --end-year 1998 --offline --strict --cache-dir examples/historical_reference/cache --output target/retained-value-1975-1998.csv
+python -B depreciation.py --base-year 2008 --end-year 2026 --offline --strict --cache-dir examples/reference/cache --output target/modern-replay.csv
 ```
 
-The test suite uses isolated synthetic observations and fixtures; it validates parsing, models, missing years, cache integrity, CLI options/version/defaults, reporting and guarded cleanup. Static verification parses Python syntax without creating bytecode, checks stable record IDs/decision index and local documentation links. No third-party formatting, lint, type-check or coverage check is configured or claimed. The README contains an informative Mermaid diagram; there are no PlantUML source/SVG pairs in this project, so no renderer was installed or run.
+All 51 automated tests passed: 26 runtime tests, 11 historical source adapter tests, 14 cleanup tests. They exercise source routing, provider validation, arbitrary historical ranges, a synthetic multi-year bridge with deliberately incomparable source levels, missing overlap, compounding exact 1% annual value loss, appreciation, cache integrity, version and CLI/path behaviour. The modern offline replay emitted 19 rows and agreed numerically with the reciprocal of the prior archive's replacement-cost values (EUR 1,000 base). Incomplete 2026 was pending in that snapshot; the optional national CPI was absent from the legacy cache and generated the explicit compatibility warning. The historical offline replay emitted 24 complete monetary rows, zero warnings, and agreed numerically with the real live historical run. The original source evidence and capture bytes were preserved.
 
-The ignore verification uses a disposable Git repository and no commits:
+### Live checks
+
+The historical-source contributor retrieved all six exact 1975–2026 historical descriptors using `urllib.request`, parsed the raw public responses and confirmed HTTP 200: 288 monthly M3 observations covering 1975–1998; 24 annual years for each of the four WDI national-account series covering 1975–1998; Spain national CPI 1975–2025 with 2026 unreported. The runtime contributor queried the six Eurostat descriptors with 1998–1999 dates and confirmed HTTP 200 and both years of all six. ECB adjusted M3 index and M3 stock requests for 1998–1999 timed out twice (18 and 35 seconds each); an additional 1998–2026 direct `urllib.request` probe also timed out for both (12-second timeout). Thus exact availability of the 1998 ECB bridge observations remains unverified; no alternative source or synthetic values are used in live mode.
+
+Exact live CLI command exercised in the project:
 
 ```bash
-mkdir -p tmp/ignore-verification/repo tmp/ignore-verification/empty-template
-cp .gitignore tmp/ignore-verification/repo/.gitignore
-git init --quiet --template="$(pwd)/tmp/ignore-verification/empty-template" tmp/ignore-verification/repo
-git -C tmp/ignore-verification/repo check-ignore -v -- bin/example tmp/example target/example
+python -B depreciation.py --base-year 1975 --end-year 1998 --format json --output target/historical-live.json --cache-dir tmp/historical-live-cache --timeout 15 --retries 0
 ```
 
-This check passed for `/bin/`, `/tmp/` and `/target/`; `examples/reference/cache/example.csv` was confirmed not ignored. The supplied `AGENTS.md`, `CLAUDE.md` and `LICENSE` were byte-compared against their supplied copies, and the original evidence/snapshot was compared with the prior delivery. No secret-bearing files were read.
+Result: exit 0, 24 annual rows, no selected-model pending years, no warnings. Eight captured responses and sidecars were copied unchanged to `examples/historical_reference/cache/`, checked against each SHA-256, then replayed offline with current version. This is an actual historical run, not a full mixed-regime run. A refreshed complete 1975–current calculation requires a functioning ECB API; see DEB-005.
 
-## Build and distribution
-
-The source-only archive covers all current project files using an explicit allowlist (root metadata and runtime files; `docs/`, `examples/`, `tests/`, `util/`). It excludes `.git`, secrets, env files, ignored generated directories (`bin/`, `tmp/`, `target/`), bytecode and local caches outside `examples/reference/`. No external packager or runtime dependency needed. The archive builder uses sorted paths, fixed ZIP timestamps and no-overwrite mode; any existing archive must be preserved unless the user approves replacement. The version is taken from `VERSION`, including `+m0`.
+### Hygiene and packaging checks
 
 ```bash
+python -B -c "import ast, pathlib; paths=[pathlib.Path('depreciation.py'),*pathlib.Path('lib').glob('*.py'),*pathlib.Path('tests').glob('*.py'),*pathlib.Path('util').glob('*.py')]; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in paths]; print('Parsed', len(paths), 'Python sources')"
 python -B util/build_zip.py --help
 python -B util/build_zip.py
 ```
 
-Build output: `target/dist/depreciacion_euro-1.0.1+m0.zip`. ZIP integrity and offline replay should be checked from an extracted copy inside `tmp/verification/` before delivery. No deployment, publication, Git commit or push is part of this archive workflow. `target/dist/` is preserved by cleanup by default, even with `--scope all`.
+The archive builder produces a source-only ZIP under `target/dist/` without overwriting existing files. It contains root metadata, the entry point and `lib/` runtime package, documentation, tests, reusable utilities and explicit reference evidence. It excludes generated directories, `.git`, secret files, virtual environments and bytecode. Sorted ZIP paths and fixed timestamps make the archive deterministic for a given source tree. No external dependency is needed. The version is taken from `VERSION`, including `+m0`. Verify archive CRC, exact contents, exclusions, extraction and CLI replay before delivering. The README contains an informative description of the flow; no PlantUML diagrams were required. No external formatting, lint, type-check or coverage check is configured or claimed.
 
-## Verification record
+Preflight verification passed: AST parsed eight Python files, the static verifier found five valid decision records and relative links in 17 current documents; cleanup dry run preserved all unmarked output/cache resources. The project source allowlist was copied under `tmp/verification/preflight/depreciation/` and `python -B util/build_zip.py` executed there. The preflight ZIP had 69 files, passed CRC and byte-for-byte contents comparison with the allowlist, excluded `bin/`, `tmp/`, `target/`, `.git/` and bytecode, and was extracted under `tmp/verification/preflight-extracted/depreciation/`. Static checks, all 51 tests, version, both strict replay commands and byte-identical historical CSV comparison passed from the extracted copy. The prior eight raw responses, their sidecars, original example CSV and metadata, archival Markdown/PDF, supplied AGENTS/CLAUDE/LICENSE and ignore rules match the received project bytes. The final archive is built from the same verified source with this verification note appended.
 
-The integrated suite passed **32 tests** (18 runtime and 14 cleanup). The static verifier passed: version, ignore rules, three decision records and relative links in 14 current documents. All six Python source files parsed successfully. Help, version and dry-run checks passed. The real-project dry runs preserved unmarked temporary/output resources; no deletion was performed.
+### User-specified version correction (REQ-012, TSK-010)
 
-An isolated preflight source copy was assembled in `tmp/verification/preflight/depreciacion_euro/`, using the archive builder's source allowlist. The copy was built with `python -B util/build_zip.py`; the resulting ZIP passed CRC integrity (`ZipFile.testzip()`), exact file-set comparison (46 files) and generated-directory exclusions. It was extracted under `tmp/verification/preflight-extracted/`; `python -B util/verify_project.py`, `python -B -m unittest discover -s tests -q`, `python -B depreciacion.py --version` and the offline replay/`cmp` commands above passed from that extracted copy. The final candidate carries the same tested runtime and documentation updated with this verification record. The original source series are verified by the prior capture, not refreshed. See ROADMAP.md, HANDOUT.md, CHANGELOG.md and technical debt for remaining gaps.
+`python -B depreciation.py --version` returned exactly `0.2.0+m0`; `python -B util/verify_project.py` and all 51 unit tests passed. Replayed both captured year ranges with `--offline --strict` into `target/version-correction/` and byte-compared their CSVs against the prior candidate outputs; both are unchanged. The historical reference result metadata was regenerated by that normal CLI run with version `0.2.0+m0`; original provider raw bytes and legacy evidence remain unchanged. The archive builder uses the corrected version directly from VERSION. No application calculation, source URL or dependency change was made.
+
+### Runtime library layout (REQ-013, TSK-011)
+
+`lib/historical_sources.py` is byte-identical to the previous root helper. The entry point and parser tests import from `lib.historical_sources`; the archive builder includes `lib/` and the static verifier requires the new package without a duplicate root helper. `python -B depreciation.py --version` returned `0.2.0+m0`; `python -B util/verify_project.py`, all 51 unit tests, AST parsing of nine Python source files, and both strict offline replays passed. The 1975–1998 and 2008–2026 CSVs compare byte-for-byte with the previous candidate outputs. The historical data, source query definitions, calculations, and application version are unchanged. The prior archive and its reference data are preserved. The live ECB bridge limitation (DEB-005) remains unchanged.

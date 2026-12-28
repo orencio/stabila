@@ -1,0 +1,7 @@
+{
+  "url": "https://api.worldbank.org/v2/country/ESP/indicator/FP.CPI.TOTL?date=1975%3A1998&format=json&per_page=1000&source=2",
+  "downloaded_utc": "2026-12-28T12:34:40.058657+00:00",
+  "sha256": "35bc7904aeef6902b256987e3b52b19fd4ec1f75105b3d464ca93fbc2ca41795",
+  "mode": "online",
+  "cache_file": "tmp/historical-live-cache/cpi_es_d6ce54786f19bd3c.json"
+}

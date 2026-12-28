@@ -4,17 +4,28 @@ These requirements are derived from the user's preceding project request, the de
 
 | ID | Status | Requirement | Authority / verification |
 | --- | --- | --- | --- |
-| REQ-001 | approved | Supply a Python CLI for annual equivalent euro amounts (default EUR 1,000 in 2008) with a selectable final year. | Previous user request; CLI tests and `--help`. |
-| REQ-002 | approved | Preserve the monetary scenario M3 adjusted divided by euro-area real GDP, with constant velocity, and independent IPCA, GDP/consumption deflator and M3 contrasts; explain each index, source, rationale and exponent. Never claim these scenarios are observed inflation. | Prior methodology and user request; calculation tests and methodology. |
-| REQ-003 | approved | Retrieve the relevant BCE/ECB and Eurostat source series, calculate annual rows, output CSV or JSON with annual variation, indices, availability and reproducible metadata; no fabricated data for incomplete years. | Prior user request and implementation; offline and source parser tests. |
+| REQ-001 | approved | Supply a Python CLI for annual equivalent euro amounts (default EUR 1,000 in 2008) with a selectable final year; the current retained-value convention is specified by REQ-010. | Previous user request; CLI tests and `--help`. |
+| REQ-002 | approved | Preserve the monetary scenario based on M3 divided by real GDP with constant velocity, and independent HICP, GDP/consumption deflator and M3 contrasts; explain each index, source, rationale and exponent. The historical geography and source changes are specified by REQ-008–009. Never claim these scenarios are observed inflation. | Prior methodology and user request; calculation tests and methodology. |
+| REQ-003 | approved | Retrieve the relevant ECB and Eurostat source series and, for the historical extension, the documented FRED/IMF and World Bank WDI series, calculate annual rows, output CSV or JSON with annual variation, indices, availability and reproducible metadata; no fabricated data for incomplete years. | Prior user request and implementation; offline and source parser tests. |
 | REQ-004 | approved | Provide README, requirements, project documentation, exact source evidence and the CLI package with applicable project/version and verification rules from AGENTS.md. New project documentation and rewritten docstrings are in English. | Current request and supplied AGENTS.md; documentation and archive checks. |
 | REQ-005 | approved | Preserve supplied AGENTS.md, CLAUDE.md, GPL v3 LICENSE and existing ignore rules; add root `/bin/`, retain `/tmp/` and `/target/` ignores, and exclude generated directories from the source archive. | Explicit user request and supplied files; byte comparison and Git ignore check. |
 | REQ-006 | approved | Maintain reproducible generated-file boundaries, safe reusable cleanup utility, version convention `a.b.c+mN` and the relevant documentation records required by AGENTS.md. | Explicit adoption of AGENTS.md; checks and dry runs. |
 | REQ-007 | approved | Deliver a complete local ZIP; retain source and regression tests and the prior captured data snapshot for offline reproduction. Do not commit, push or publish without explicit additional authorization. | User's archive request; archive integrity and offline smoke check. |
 
+## Approved historical extension
+
+| ID | Status | Requirement | Authority / verification |
+| --- | --- | --- | --- |
+| REQ-008 | approved | Support arbitrary inclusive annual ranges starting from 1975, dynamically selecting historical Spanish and euro-area series. | User approved historical extension and complete ZIP; regression tests. |
+| REQ-009 | approved | Chain within-area annual monetary changes, using Spain through 1998 and euro-area growth from 1999, with comparable 1998 overlap; never divide Spanish stock by euro-area stock. Missing periods must not be silently interpolated. | User approved proposed transition; deterministic chain tests. |
+| REQ-010 | approved | Preserve the remaining-value orientation of the English standalone script, with raw source provenance, model exponents and annual availability. | User's preceding approved request; reciprocal and missing-data tests. |
+| REQ-011 | approved | Rename the entry point to `depreciation.py`, revise English methodology, README, test suite and full local ZIP. Retain generated-directory exclusions and prior evidence. | Explicit user request; archive verification. |
+| REQ-012 | approved | Use application version `0.2.0+m0` exactly; do not infer alternate version numbers. | Explicit user correction; `VERSION`, CLI, metadata and archive name checks. |
+| REQ-013 | approved | Place the historical-source runtime helper at `lib/historical_sources.py`; keep `lib/` importable and included in the distributable. | Explicit user request; import, archive and replay verification. |
+
 ## Out of scope and constraints
 
-- No new application features, remote repository creation, commit, publication, deployment, dependency installation or modification of monetary methodology.
+- No unrelated application features, remote repository creation, commit, publication, deployment, dependency installation or unapproved modification of monetary methodology; REQ-008–011 explicitly authorize the historical extension and retained-value interface.
 - Python 3.10+ and standard library only (existing runtime contract); no persistent database or migrations. The testing runtime is recorded in DEVELOPMENT.md.
 - Output/caches are generated artifacts under the repository root's `target/` and `tmp/` by default; explicit output/cache flags retain their functionality, including the reference snapshot. The previous default paths are documented as a packaging/layout change.
 - The captured snapshot is reference evidence, not a current data feed. 2026 was incomplete at capture. Future refreshes are subject to API availability and revisions.

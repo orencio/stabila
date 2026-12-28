@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.0.1+m0 — 2026-12-28 (local project candidate, not published)
+## 0.2.0+m0 — 2026-12-28 (user-specified application version)
+
+- **TSK-006 / REQ-008–009, DEC-004:** Add the historical-source adapter (now `lib/historical_sources.py`) with historical Spanish M3 (IMF/FRED), annual GDP and consumption (WDI), and separate national CPI. Six historical source queries checked against live APIs. Strict parser tests cover malformed, absent, or mismatched observations.
+- **TSK-007 / REQ-008–011, DEC-004/005:** Rename the entry point to `depreciation.py` as explicitly requested; preserve the preceding English standalone retained-value formulas and options, expand allowable base year to 1975, link the 1999 transition using comparable euro-area observations in 1998, and report currency, regime, source, units and model weights. Add `cpi-es` comparison and fields. Existing commands using `euro_depreciation.py` must use the new filename. Previous replacement-cost output remains archived evidence; no original artifact overwritten. This is a local candidate, not a published release.
+- **TSK-008–009 / REQ-004, REQ-007, REQ-011:** Refresh English README, methodology and project records; add reproducible historical capture, 51 automated tests, archive checks. Historical live 1975–1998 run completed and modern 2008–2026 snapshot reproduced offline. ECB M3 bridge requests timed out; no full live cross-regime verification yet (DEB-005). No external installation, commit, push or deployment.
+
+- **TSK-010 / REQ-012:** Correct the authoritative application version to `0.2.0+m0` on the user’s explicit instruction. Regenerate reference output metadata and the ZIP from the same verified source. Previous draft archives and raw data remain unchanged. No calculation or dependency changes.
+
+- **TSK-011 / REQ-013:** Move the historical runtime helper to `lib/historical_sources.py`, add the standard Python package initializer, update entry point and test imports, documentation, static checks and ZIP source allowlist. Preserve application version `0.2.0+m0` as explicitly required, adapter logic, calculations and source data.
+
+## Earlier project draft (historical agent-assigned label 1.0.1+m0, not an authorised release)
 
 - **TSK-001 / REQ-004, REQ-005:** Initialise the source project from the preceding standalone package; retain supplied AGENTS.md, CLAUDE.md and GPL v3 LICENSE verbatim; preserve existing ignore rules and add `/bin/` plus legacy runtime cache exclusion.
 - **TSK-002 / REQ-001–003, REQ-006:** Keep all monetary models, source-series identifiers, CLI option/field names and CSV/JSON calculation logic. Use `VERSION` as the authoritative version (`1.0.1+m0`), with root-relative default generated paths `target/depreciacion.{csv,json}` and `tmp/cache_depreciacion/`. **Compatibility-visible change:** explicit paths still work; old default cache/output paths are not migrated. See DEC-002. Add regressions for version, default paths, explicit relative paths and user-agent version.

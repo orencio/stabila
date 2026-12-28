@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Annual estimates of retained euro value and purchasing-power comparisons.
 
-Standalone English edition. Requires Python 3.10+ and only the standard
+English edition. Requires Python 3.10+ and only the standard
 library. Run with --help for options. For a cumulative model cost factor F
 relative to the base year, equivalent_amount_eur = base_amount / F. This is
 the estimated remaining value of the original nominal amount, expressed in
@@ -28,14 +28,18 @@ from statistics import fmean
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from lib.historical_sources import historical_sources, parse_historical
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-VERSION = "3.0.0+m0"  # Breaking change: monetary output now measures retained value.
+VERSION = (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip()
 ECB = "https://data-api.ecb.europa.eu/service/data/BSI/"
 EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
 M3_INDEX_KEY = "M.U2.Y.V.M30.X.I.U2.2300.Z01.E"
 M3_STOCK_KEY = "M.U2.Y.V.M30.X.1.U2.2300.Z01.E"
 CURRENT_YEAR = dt.date.today().year
+FIRST_YEAR = 1975
+EURO_YEAR = 1999
+HICP_FIRST_YEAR = 1996
 
 
 class DataError(RuntimeError):
@@ -56,19 +60,23 @@ class Source:
     url: str
     monthly: bool = False
     ec_key: str = ""
+    parser: str = ""
 
 
 def sources(base: int, end: int) -> list[Source]:
+    modern_base = max(base, EURO_YEAR - 1)
+
     def ecb(key: str, name: str, series: str) -> Source:
-        params = urlencode({"startPeriod": f"{base}-01", "endPeriod": f"{end}-12", "format": "csvdata"})
+        params = urlencode({"startPeriod": f"{modern_base}-01", "endPeriod": f"{end}-12", "format": "csvdata"})
         return Source(key, name, "ECB", f"{ECB}{series}?{params}", True, series)
 
     def est(key: str, name: str, dataset: str, **filters: str) -> Source:
+        start = max(base, HICP_FIRST_YEAR) if key in ("hicp_ea", "hicp_es") else modern_base
         params = urlencode({"lang": "EN", "freq": "A", **filters,
-                            "sinceTimePeriod": str(base), "untilTimePeriod": str(end)})
+                            "sinceTimePeriod": str(start), "untilTimePeriod": str(end)})
         return Source(key, name, "Eurostat", f"{EUROSTAT}{dataset}?{params}")
 
-    return [
+    modern = [
         ecb("m3_index", "M3, adjusted index of notional stocks, euro area", M3_INDEX_KEY),
         est("real_gdp_ea", "Euro area real GDP, volume index 2020=100", "nama_10_gdp",
             unit="CLV_I20", na_item="B1GQ", geo="EA"),
@@ -84,6 +92,11 @@ def sources(base: int, end: int) -> list[Source]:
         est("real_consumption_es", "Spain household and NPISH final consumption, volume index 2020=100", "nama_10_gdp",
             unit="CLV_I20", na_item="P31_S14_S15", geo="ES"),
     ]
+    return [
+        s for s in modern if (
+            end >= HICP_FIRST_YEAR if s.key in ("hicp_es", "hicp_ea") else end >= EURO_YEAR
+        )
+    ] + [Source(**description) for description in historical_sources(base, end)]
 
 
 # Cost-factor exponents: a ratio uses +1/-1. The amount and value-index
@@ -96,6 +109,14 @@ MODELS: dict[str, dict[str, int]] = {
     "consumption-deflator": {"nominal_consumption_es": 1, "real_consumption_es": -1},
     "gdp-deflator-ea": {"nominal_gdp_ea": 1, "real_gdp_ea": -1},
     "gross-m3": {"m3_index": 1},
+    "cpi-es": {"cpi_es": 1},
+}
+HISTORICAL_MODELS = {
+    **MODELS,
+    "monetary": {"m3_stock_es": 1, "real_gdp_es": -1},
+    "consumption-deflator": {"nominal_consumption_es_historical": 1, "real_consumption_es_historical": -1},
+    "gdp-deflator-ea": {"nominal_gdp_es": 1, "real_gdp_es": -1},
+    "gross-m3": {"m3_stock_es": 1},
 }
 RETAINED_MODELS = {
     model: {key: -exponent for key, exponent in weights.items()}
@@ -108,7 +129,20 @@ MODEL_COLUMNS = {
     "consumption-deflator": "consumption_deflator_es_amount_eur",
     "gdp-deflator-ea": "gdp_deflator_ea_amount_eur",
     "gross-m3": "gross_m3_amount_eur",
+    "cpi-es": "cpi_es_amount_eur",
 }
+
+SOURCE_KEYS = (
+    "m3_index", "real_gdp_ea", "m3_stock", "nominal_gdp_ea", "hicp_es",
+    "hicp_ea", "nominal_consumption_es", "real_consumption_es",
+    "m3_stock_es", "real_gdp_es", "nominal_gdp_es",
+    "nominal_consumption_es_historical", "real_consumption_es_historical", "cpi_es",
+)
+
+
+def weights_for(model: str, year: int) -> dict[str, int]:
+    """Cost weights for the year or the annual transition ending in that year."""
+    return (HISTORICAL_MODELS if year < EURO_YEAR else MODELS)[model]
 
 
 def number(raw: object) -> float | None:
@@ -141,6 +175,16 @@ def cache_paths(source: Source, cache: Path) -> tuple[Path, Path]:
 
 def decode(payload: bytes) -> str:
     return payload.decode("utf-8-sig", errors="strict")
+
+
+def parse_source(payload: bytes, source: Source) -> dict[str | int, Observation]:
+    if source.parser:
+        try:
+            return {period: Observation(value, flag)
+                    for period, (value, flag) in parse_historical(payload, source.parser, source.ec_key).items()}
+        except ValueError as exc:
+            raise DataError(str(exc)) from exc
+    return parse_ecb(payload, source.ec_key) if source.monthly else parse_eurostat(payload)
 
 
 def get_cached(source: Source, cache: Path, offline: bool, timeout: float, retries: int) -> tuple[bytes, dict]:
@@ -177,10 +221,7 @@ def get_cached(source: Source, cache: Path, offline: bool, timeout: float, retri
             if not data:
                 raise DataError(f"Empty response: {source.key}")
             # Validate the format and series BEFORE overwriting any previous cache.
-            if source.monthly:
-                parse_ecb(data, source.ec_key)
-            else:
-                parse_eurostat(data)
+            parse_source(data, source)
             cache.mkdir(parents=True, exist_ok=True)
             meta = {"url": source.url, "downloaded_utc": utc_now(),
                     "sha256": hashlib.sha256(data).hexdigest(), "mode": "online", "cache_file": str(path)}
@@ -270,14 +311,30 @@ def annualize(monthly: dict[str, Observation], base: int, end: int) -> tuple[dic
     return annual, counts
 
 
-def model_factor(data: dict[str, dict[int, Observation]], model: str, year: int, base: int) -> float | None:
-    """Return the cumulative model cost factor, not the retained-value factor."""
+def model_factor(data: dict[str, dict[int, Observation]], model: str, year: int, base: int,
+                 *, chain: bool | None = None) -> float | None:
+    """Cost factor: endpoint ratio within one regime, annual chain across 1999."""
+    def ratio(weights: dict[str, int], first: int, last: int) -> float | None:
+        result = 1.0
+        for key, exponent in weights.items():
+            series = data.get(key, {})
+            if first not in series or last not in series:
+                return None
+            result *= (series[last].value / series[first].value) ** exponent
+        return result
+
+    if chain is None:
+        chain = base < EURO_YEAR <= year
+    if not chain:
+        return ratio(weights_for(model, base), base, year)
+    if ratio(weights_for(model, base), base, base) is None:
+        return None
     result = 1.0
-    for key, exponent in MODELS[model].items():
-        series = data.get(key, {})
-        if year not in series or base not in series:
+    for current in range(base + 1, year + 1):
+        factor = ratio(weights_for(model, current), current - 1, current)
+        if factor is None:
             return None
-        result *= (series[year].value / series[base].value) ** exponent
+        result *= factor
     return result
 
 
@@ -294,19 +351,29 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
     rows = []
     prior_amount = None
     previous_values: dict[str, float | None] = {}
-    keys = [s.key for s in sources(base, end)]
+    keys = SOURCE_KEYS
+    chain = base < EURO_YEAR <= end
     for year in range(base, end + 1):
+        historical = year < EURO_YEAR
+        money_key = "m3_stock_es" if historical else "m3_index"
+        gdp_key = "real_gdp_es" if historical else "real_gdp_ea"
         vals = {k: data.get(k, {}).get(year) for k in keys}
         raw = {k: v.value if v is not None else None for k, v in vals.items()}
-        cost_factors = {m: model_factor(data, m, year, base) for m in MODELS}
+        cost_factors = {m: model_factor(data, m, year, base, chain=chain) for m in MODELS}
         retained_factors = {
             name: 1.0 / factor if factor is not None else None
             for name, factor in cost_factors.items()
         }
         result = amount * retained_factors[model] if retained_factors[model] is not None else None
         # Complete source data are not necessarily final; preserve flags.
-        model_flags = flags_join([o.flag for k in MODELS[model] for o in
-                                  (vals.get(k), data.get(k, {}).get(base)) if o is not None])
+        flag_dates = {(k, base) for k in weights_for(model, base)}
+        if chain:
+            flag_dates.update((k, y) for transition in range(base + 1, year + 1)
+                              for k in weights_for(model, transition)
+                              for y in (transition - 1, transition))
+        else:
+            flag_dates.update((k, year) for k in weights_for(model, year))
+        model_flags = flags_join([data[k][y].flag for k, y in flag_dates if y in data.get(k, {})])
         if result is None:
             state = "pending"
         elif year >= today_year or re.search(r"[pebu]", model_flags.lower()):
@@ -321,10 +388,10 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
             "cumulative_change_pct": annual_change(result, amount),
             "model_value_loss_pct": (1 - result / amount) * 100 if result is not None else None,
             "model_index_base100": retained_factors[model] * 100 if retained_factors[model] is not None else None,
-            "model": model, "indices_used": " ; ".join(f"{k}:{e:+d}" for k, e in RETAINED_MODELS[model].items()),
+            "model": model, "indices_used": " ; ".join(f"{k}:{-e:+d}" for k, e in weights_for(model, year).items()),
             "data_status": state, "model_flags": model_flags,
-            "m3_months_available": counts.get("m3_index", {}).get(year, 0),
-            "m3_stock_months_available": counts.get("m3_stock", {}).get(year, 0),
+            "m3_months_available": counts.get(money_key, {}).get(year, 0),
+            "m3_stock_months_available": counts.get("m3_stock_es" if historical else "m3_stock", {}).get(year, 0),
         }
         for k in keys:
             row[k] = raw[k]
@@ -337,13 +404,35 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
                 retained * 100 if retained is not None else None)
         observed, predicted = retained_factors["hicp-es"], retained_factors["monetary"]
         row["monetary_vs_hicp_difference_pct"] = annual_change(predicted, observed)
-        # GDP / M3 stock, both in EUR millions; approximates annual turnover.
-        row["approx_m3_velocity"] = (raw["nominal_gdp_ea"] / raw["m3_stock"]
-                                     if raw["nominal_gdp_ea"] is not None and raw["m3_stock"] is not None else None)
+        # GDP / average M3 stock, expressed in the same currency and unit.
+        if historical:
+            nominal, stock = raw["nominal_gdp_es"], raw["m3_stock_es"]
+            row["approx_m3_velocity"] = nominal / (stock / 166.386) if nominal is not None and stock is not None else None
+            row["approx_m3_velocity_status"] = ("Spain GDP in retrospective EUR / M3 converted from ESP at 166.386 ESP/EUR"
+                                                if row["approx_m3_velocity"] is not None else "missing Spain GDP or M3")
+        else:
+            row["approx_m3_velocity"] = (raw["nominal_gdp_ea"] / raw["m3_stock"]
+                                         if raw["nominal_gdp_ea"] is not None and raw["m3_stock"] is not None else None)
+            row["approx_m3_velocity_status"] = ("Euro area GDP / M3, both in EUR millions"
+                                                if row["approx_m3_velocity"] is not None else "missing euro area GDP or M3")
         # Exact identity using adjusted series, not another factor to add to the model.
         d, m = cost_factors["gdp-deflator-ea"], cost_factors["monetary"]
         row["implied_velocity_index_base100"] = 100 * d / m if d is not None and m is not None else None
         row["sources_with_data"] = ", ".join(k for k in keys if vals[k] is not None)
+        row.update({
+            "monetary_area": "Spain" if historical else "Euro area",
+            "monetary_regime": "Spanish peseta" if historical else "Euro",
+            "currency": "ESP" if historical else "EUR",
+            "money_supply": raw[money_key],
+            "money_supply_source": money_key,
+            "money_supply_unit": "ESP, original currency units" if historical else "adjusted notional stock index",
+            "real_gdp": raw[gdp_key],
+            "real_gdp_source": gdp_key,
+            "real_gdp_unit": "constant LCU (retrospective EUR)" if historical else "volume index, 2020=100",
+            "m3_es_stock_months_available": counts.get("m3_stock_es", {}).get(year, 0),
+            "m3_ea_index_months_available": counts.get("m3_index", {}).get(year, 0),
+            "m3_ea_stock_months_available": counts.get("m3_stock", {}).get(year, 0),
+        })
         rows.append(row)
         prior_amount = result  # Do not skip missing years when calculating year-over-year changes.
         previous_values = raw
@@ -377,9 +466,9 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Estimate the remaining value of an original euro amount using M3/real GDP and compare it with price indices.",
         epilog="Amounts represent retained value in base-year euros (base amount divided by the cumulative cost factor). Monetary estimates are theoretical scenarios, not observed inflation. Incomplete years remain pending.")
     p.add_argument("--version", action="version", version=VERSION)
-    p.add_argument("--base-year", type=int, default=2008, help="Base year (default: 2008).")
+    p.add_argument("--base-year", type=int, default=2008, help="Base year, 1975 or later (default: 2008).")
     p.add_argument("--end-year", type=int, default=CURRENT_YEAR, help="Last year included (default: current year).")
-    p.add_argument("--base-amount", type=float, default=1000.0, help="Amount in euros in the base year (default: 1000).")
+    p.add_argument("--base-amount", type=float, default=1000.0, help="Euro-denominated reference amount in the base year (hypothetical before 1999; default: 1000).")
     p.add_argument("--model", choices=MODELS, default="monetary", help="Retained-value model for equivalent_amount_eur (default: monetary). All available comparisons are also produced.")
     p.add_argument("--output", type=Path, help="Path to the CSV or JSON file. Default: target/depreciation.csv or target/depreciation.json next to this script.")
     p.add_argument("--format", choices=("csv", "json"), default="csv", help="Output format (default: semicolon-delimited CSV).")
@@ -388,15 +477,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--offline", action="store_true", help="Use only cached responses for the same year range, without internet access.")
     p.add_argument("--timeout", type=float, default=25.0, help="Request timeout in seconds (default: 25).")
     p.add_argument("--retries", type=int, default=1, help="Additional retries for transient failures (default: 1).")
-    p.add_argument("--strict", action="store_true", help="Also fail if a comparison source is unavailable or any full historical year is missing for the selected model.")
+    p.add_argument("--strict", action="store_true", help="Also fail if an applicable comparison source is unavailable or a past year is missing for the selected model. Older modern-only offline caches may omit optional CPI data.")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     p = parser()
     args = p.parse_args(argv)
-    if not (1999 <= args.base_year <= args.end_year <= CURRENT_YEAR):
-        p.error(f"Required: 1999 <= base year <= end year <= {CURRENT_YEAR} (euro lifetime).")
+    if not (FIRST_YEAR <= args.base_year <= args.end_year <= CURRENT_YEAR):
+        p.error(f"Required: {FIRST_YEAR} <= base year <= end year <= {CURRENT_YEAR}.")
     if not math.isfinite(args.base_amount) or args.base_amount <= 0:
         p.error("Base amount must be positive and finite.")
     if not math.isfinite(args.timeout) or args.timeout <= 0 or not 0 <= args.retries <= 5:
@@ -409,25 +498,37 @@ def main(argv: list[str] | None = None) -> int:
     counts: dict[str, dict[int, int]] = {}
     receipts = []
     errors = []
-    required = set(MODELS[args.model])
-    for source in sources(args.base_year, args.end_year):
+    if args.model in ("hicp-es", "hicp-ea") and args.base_year < HICP_FIRST_YEAR:
+        print(f"ERROR: {args.model} has no HICP base year before {HICP_FIRST_YEAR}; choose an available base year or the distinct cpi-es model.", file=sys.stderr)
+        return 1
+    requested_sources = sources(args.base_year, args.end_year)
+    required = set(weights_for(args.model, args.base_year)) | set(weights_for(args.model, args.end_year))
+    for source in requested_sources:
         print(f"Retrieving {source.key} ({source.provider})...", file=sys.stderr)
         try:
             payload, meta = get_cached(source, args.cache_dir, args.offline, args.timeout, args.retries)
+            parsed = parse_source(payload, source)
             if source.monthly:
-                monthly = parse_ecb(payload, source.ec_key)
-                data[source.key], counts[source.key] = annualize(monthly, args.base_year, args.end_year)
+                data[source.key], counts[source.key] = annualize(parsed, args.base_year, args.end_year)
             else:
-                data[source.key] = parse_eurostat(payload)
+                data[source.key] = parsed
             receipts.append({"index": source.key, "description": source.name, "provider": source.provider,
-                             **meta, "valid_years": sorted(data[source.key])})
+                             **meta, "valid_years": sorted(data[source.key]),
+                             "parser": source.parser or ("ecb" if source.monthly else "eurostat")})
         except (DataError, OSError, UnicodeError, json.JSONDecodeError) as exc:
             message = f"{source.key}: {exc}"
             print("WARNING: " + message, file=sys.stderr)
             errors.append(message)
             receipts.append({"index": source.key, "description": source.name, "provider": source.provider,
                              "url": source.url, "error": str(exc)})
-            if source.key in required or args.strict:
+            optional_legacy_cpi = False
+            if (source.key == "cpi_es" and args.offline and args.base_year >= EURO_YEAR
+                    and args.model != "cpi-es" and str(exc).startswith("No cached response")):
+                cached, _ = cache_paths(source, args.cache_dir)
+                fingerprint = hashlib.sha256(source.url.encode()).hexdigest()[:16]
+                # Exempt an old snapshot with no CPI artifacts, not a broken CPI cache.
+                optional_legacy_cpi = not any(args.cache_dir.glob(f"*_{fingerprint}{cached.suffix}*"))
+            if source.key in required or (args.strict and not optional_legacy_cpi):
                 print("ERROR: required source unavailable. No new table has been written.", file=sys.stderr)
                 return 1
     try:
@@ -439,10 +540,23 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Pending historical years for the selected model: {missing}")
         metadata = {"version": VERSION, "generated_utc": utc_now(), "model": args.model,
                     "base_year": args.base_year, "end_year": args.end_year, "base_amount": args.base_amount,
-                    "logarithmic_weights": {s: RETAINED_MODELS[args.model].get(s, 0) for s in sorted({x.key for x in sources(args.base_year, args.end_year)})},
+                    "logarithmic_weights": {s: -weights_for(args.model, args.base_year).get(s, 0) for s in sorted({x.key for x in requested_sources})},
                     "all_models": RETAINED_MODELS,
                     "cost_factor_models": MODELS,
-                    "amount_definition": "Remaining value of the original nominal amount, in base-year euros: base_amount / cumulative cost factor.",
+                    "historical_retained_models": {m: {k: -e for k, e in w.items()} for m, w in HISTORICAL_MODELS.items()},
+                    "historical_cost_factor_models": HISTORICAL_MODELS,
+                    "logarithmic_weights_definition": "Base-regime retained-value weights; indices_used and the regime tables identify the specific annual-transition weights.",
+                    "monetary_regimes": [
+                        {"through_year": 1998, "area": "Spain", "currency": "ESP", "money_supply": "m3_stock_es",
+                         "real_gdp": "real_gdp_es", "source_scope": "Historical national series"},
+                        {"from_year": 1999, "area": "Euro area", "currency": "EUR", "money_supply": "m3_index",
+                         "real_gdp": "real_gdp_ea", "source_scope": "Euro-area series, including same-series 1998 overlap for bridge"},
+                    ],
+                    "bridge_definition": "When the range crosses 1999, chain within-area annual transitions: national Spain through 1998, euro area from 1999 using euro-area 1998 observations. Household consumption stays Spain but changes source at the bridge, with Eurostat 1998 overlap. GDP-deflator-ea uses Spain before 1999. No ratios across unlike series.",
+                    "missing_data_definition": "Within a single regime, valid endpoints permit a cumulative factor even if a year between is missing; annual changes across gaps are blank. Ranges crossing 1999 require every annual transition; a missing link leaves subsequent cumulative factors pending. Base model inputs must actually exist.",
+                    "cpi_definition": "Spain national CPI is a separate contrast; HICP is not substituted with CPI. Older modern-only offline snapshots may lack CPI.",
+                    "approx_velocity_definition": "Historical Spain nominal GDP in retrospective EUR divided by full-year mean M3 national stock converted at 166.386 ESP/EUR. Modern euro-area nominal GDP divided by M3 stock, both EUR millions. No estimate if either input is absent.",
+                    "amount_definition": "Remaining value of the original nominal amount, in base-year euros: base_amount / cumulative cost factor. Before 1999 the euro-denominated reference amount is hypothetical, not a historical euro balance.",
                     "model_index_definition": "Retained-value index: 100 / cumulative cost factor.",
                     "change_definition": "Annual and cumulative changes in retained value; negative means depreciation. Value loss is 100 * (1 - equivalent_amount_eur / base_amount).",
                     "comparison_definition": "monetary_vs_hicp_difference_pct compares the two retained-value factors; raw source changes and the implied velocity diagnostic still use their original definitions.",

@@ -1,0 +1,7 @@
+{
+  "url": "https://api.worldbank.org/v2/country/ESP/indicator/NY.GDP.MKTP.CN?date=1975%3A1998&format=json&per_page=1000&source=2",
+  "downloaded_utc": "2026-12-28T12:34:27.190602+00:00",
+  "sha256": "6cc8dbedc29e3db15a787d21574f1ea2ef46df035de58525d86de9a4a65986d9",
+  "mode": "online",
+  "cache_file": "tmp/historical-live-cache/nominal_gdp_es_1426265a3b846d2d.json"
+}

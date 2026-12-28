@@ -21,6 +21,9 @@ def main() -> int:
     ignores = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     for item in ("/bin/", "/tmp/", "/target/"):
         require(item in ignores, f"Missing ignore rule: {item}")
+    require((ROOT / "lib" / "__init__.py").is_file(), "Missing lib package initializer")
+    require((ROOT / "lib" / "historical_sources.py").is_file(), "Missing historical source module in lib/")
+    require(not (ROOT / "historical_sources.py").exists(), "Historical source module must not be duplicated at project root")
     require((ROOT / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md", "CLAUDE.md must delegate to AGENTS.md")
 
     required = {"REQ": "REQUIREMENTS.md", "TSK": "ROADMAP.md", "DEB": "TECHNICAL_DEBT.md", "HAM": "HANDOUT.md"}
@@ -54,7 +57,7 @@ def main() -> int:
     require(records == indexed, "Decision records and index do not match")
 
     # Inspect only current project documents, not immutable source evidence or secret paths.
-    paths = [ROOT / "README.md", ROOT / "examples" / "reference" / "README.md", *(ROOT / "docs").glob("*.md"), *record_files]
+    paths = [ROOT / "README.md", ROOT / "examples" / "reference" / "README.md", ROOT / "examples" / "historical_reference" / "README.md", *(ROOT / "docs").glob("*.md"), *record_files]
     for path in paths:
         for target in re.findall(r"\]\(([^\s)]+)\)", path.read_text(encoding="utf-8")):
             if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("#"):

@@ -1,6 +1,6 @@
 # Roadmap
 
-Candidate: initialize the documented source project and local ZIP from the prior standalone package. No source Git repository existed at inspection; no branch/base commit applies. Work stays in the new `depreciacion_euro/` candidate.
+Candidate: historical extension and complete English source ZIP, incorporating the preceding English standalone edition into a new local project copy. No source Git repository existed at inspection; no branch/base commit applies. The initial project and prior standalone artifacts are preserved. The user has explicitly fixed the application version at `0.2.0+m0`.
 
 | ID | Priority | Effort | Task | Dependencies | State | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -9,3 +9,9 @@ Candidate: initialize the documented source project and local ZIP from the prior
 | TSK-003 | high | medium | Translate/migrate methodology to English; preserve the original Spanish evidence. | TSK-001 | complete | English methodology and exact prior MD/PDF evidence, reviewed source series. |
 | TSK-004 | high | medium | Implement guarded reusable cleanup utility and tests. | TSK-001 | complete | 14 cleanup tests and real-project dry runs; no project deletion. |
 | TSK-005 | high | medium | Integrate authoritative project docs, decisions, checks, release and verify ZIP. | TSK-002, TSK-003, TSK-004 | complete | 32 integrated tests, static checks, isolated ZIP build/extraction and byte-identical offline replay. |
+| TSK-006 | high | high | Implement historical data source adapters and coverage validation. | TSK-001 | complete | 11 source adapter tests; all six historical sources checked live (HTTP 200). |
+| TSK-007 | high | high | Implement chained monetary models and new entry point. | TSK-006 | complete | 26 runtime tests; historical live run; bridge synthetic checks; ECB live bridge timeouts (DEB-005). |
+| TSK-008 | high | medium | Update methodology and README with historical regimes. | TSK-006, TSK-007 | complete | English README/methodology, exact queries and availability. |
+| TSK-009 | high | medium | Integrate tests, governance, and complete source archive. | TSK-006, TSK-007, TSK-008 | complete | 51 integrated tests, both offline reference replays and source ZIP preflight. |
+| TSK-010 | high | low | Apply user-specified version 0.2.0+m0 to source, documentation, generated reference metadata and ZIP. | TSK-009 | complete | CLI, 51 tests, exact replay CSV comparison, corrected reference metadata and versioned archive checks. |
+| TSK-011 | high | low | Relocate historical source helper into `lib/`, update imports, documentation and ZIP. | TSK-010 | complete | Adapter SHA-256 unchanged, 51 tests passed, both offline replays byte-identical; package contents verified. |

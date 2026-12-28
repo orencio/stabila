@@ -9,8 +9,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOT_FILES = (".gitignore", "AGENTS.md", "CLAUDE.md", "LICENSE", "README.md", "VERSION", "depreciacion.py", "requirements.txt")
-SOURCE_DIRS = ("docs", "examples", "tests", "util")
+ROOT_FILES = (".gitignore", "AGENTS.md", "CLAUDE.md", "LICENSE", "README.md", "VERSION", "depreciation.py", "requirements.txt")
+SOURCE_DIRS = ("lib", "docs", "examples", "tests", "util")
 EXCLUDED_NAMES = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".venv", "venv", "bin", "target", "tmp", "secrets", "node_modules"}
 
 
@@ -53,10 +53,10 @@ def create_archive() -> Path:
         if path.is_symlink():
             raise ValueError(f"Refusing linked distribution directory: {path.relative_to(ROOT)}")
         path.mkdir(exist_ok=True)
-    dest = ROOT / "target" / "dist" / f"depreciacion_euro-{version}.zip"
+    dest = ROOT / "target" / "dist" / f"depreciation-{version}.zip"
     with zipfile.ZipFile(dest, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
-            info = zipfile.ZipInfo(f"depreciacion_euro/{path.relative_to(ROOT).as_posix()}", date_time=(1980, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(f"depreciation/{path.relative_to(ROOT).as_posix()}", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             archive.writestr(info, path.read_bytes(), compresslevel=9)

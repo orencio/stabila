@@ -5,9 +5,9 @@ All files in `cache/` and `depreciacion_2008_2026.csv` plus its metadata are unc
 This directory is intentionally tracked reference material, not the project's default runtime cache. Replay it without network access from the project root:
 
 ```bash
-python depreciacion.py --anio-fin 2026 --offline --cache-dir examples/reference/cache --salida target/reference.csv
+python depreciation.py --base-year 2008 --end-year 2026 --offline --cache-dir examples/reference/cache --output target/reference.csv
 ```
 
-The numerical CSV should reproduce the earlier output exactly for the same amount, model and options. New metadata will contain the current project version, retrieval provenance and paths. Compare only the generated CSV, not the time-dependent metadata.
+The raw data and cost-factor inputs are unchanged. The current CLI uses the inverse cost factor (retained value) and English/additional output columns, so its CSV is intentionally not byte-identical to the former replacement-cost table. The previous table is evidence, not the current output schema. This cache has no independent national WDI CPI response or pre-1999 data; a non-strict modern offline replay permits unavailable optional comparisons. New metadata records actual source availability and current version.
 
 Original inputs were retrieved via the ECB and Eurostat public statistical APIs; their exact URLs, checksums and retrieval times remain in the sidecars. The calculation is the project's own monetary scenario, not published official inflation. Credit the original data providers if redistributing the snapshot; source licensing is not altered by the software's supplied GPL v3 `LICENSE`.

@@ -2,34 +2,33 @@
 
 ## Scope and runtime
 
-Single-process CLI (`depreciacion.py`) using Python 3.10+ standard-library types, argument parsing, HTTP/CSV/JSON parsing, filesystem paths, datetime, statistics and hashing. No persistent database, credentials, framework, remote publication or server. Runtime installation requires no packages (`requirements.txt`). The version string is sourced from `VERSION`, including the `+m0` no-migration marker.
+Single-process Python 3.10+ standard-library CLI (`depreciation.py`) with public HTTP sources, CSV and JSON decoding, annual calculations and integrity-checked local file storage. No database, package installation, server or credentials. `VERSION` is authoritative; `+m0` means no migrations. `lib/historical_sources.py` supplies the Spanish historical source query and parser contracts, with HTTP/cache handling centralised in the CLI. `lib/__init__.py` identifies the importable runtime helper package. Development and maintenance tools remain in `util/`.
 
 ## Components and current flow
 
-1. `parser()` accepts the base/end year, nominal base amount, primary model, format, user-provided output/cache paths, offline/strict behaviour and request retry parameters. CLI field names remain Spanish for backwards usability.
-2. `sources()` builds URLs for two ECB and six Eurostat time series. Keys/filters are authoritative in code and explained in [methodology](METHODOLOGY.md). Requests are public and do not require credentials.
-3. `get_cached()` acquires live responses or reads source snapshots (explicit offline only). Valid parsing is required prior to new cache writes; offline checks source URL and SHA-256. A request/format error for required indices prevents new table generation. Optional contrast errors remain visible in metadata unless strict mode is chosen.
-4. `parse_ecb()` and `parse_eurostat()` parse validated positive observations and retain data flags. `annualize()` uses the simple mean of twelve monthly closes for the M3 annual values; partial years remain unavailable. `make_rows()` constructs the annual range including absent years and normalises each series independently to the base year.
-5. `model_factor()` computes a product of base-normalised series with model-specific exponents. The monetary model is adjusted M3 (+1) divided by real euro-area GDP (-1); the five other models are independent outputs. `make_rows()` writes selected and contrast factors, annual/cumulative variations, proxy velocity and flags. No model-specific implicit blend is added.
-6. `write_results()` serialises CSV (semicolon, optional decimal comma; 10 significant digits in float fields) or JSON; `write_json()` records companion metadata. Explicit `--salida` and `--cache-dir` paths remain caller-selected, while defaults now point to project `target/` and `tmp/` per REQ-006.
+1. `parser()` accepts inclusive base/end years (1975 onwards), positive base amount, primary model, format, output/cache paths, offline/strict behaviour and request retry parameters. All current options and output field names are English.
+2. The source planner constructs only the relevant historical and modern source queries and obtains comparable 1998 overlap when bridging the regimes. Modern-only requests preserve existing URLs and support the previous cache. Historical sources from IMF/FRED and World Bank WDI are described in `lib/historical_sources.py`; ECB and Eurostat source contracts are in `depreciation.py`. Exact definitions are in [methodology](METHODOLOGY.md).
+3. A public request is validated before its response is saved; explicit offline mode reads only cached payloads and verifies source URL plus SHA-256. Data-source failures are logged in metadata and required source failures prevent a misleading estimate.
+4. Provider parsers validate positive observations and preserve available flags; M3 annual values require twelve monthly observations. Annual output always spans the requested dates; missing observations are represented explicitly.
+5. The model layer compares M3 and real output in the correct monetary area, links annual cost factors across the historical boundary, inverts the cumulative factor for retained value, and computes independent price/deflator and gross M3 contrasts. Growth uses comparable source/area denominators, not raw cross-area ratios. The 1999 overlap is a source requirement, not evidence that the euro was Spain's legal currency in 1998. See [DEC-004](decisions/DEC-004/DEC-004.md) and [DEC-005](decisions/DEC-005/DEC-005.md).
+6. Output is semicolon CSV (optional decimal comma, 10 significant digits) or JSON, with companion metadata recording source receipts, model definitions and availability. Generated files remain under `target/` and `tmp/` by default; `--output` and `--cache-dir` allow caller-chosen paths.
 
-The informative flow diagram is in [README](../README.md#how-it-works); no additional diagram introduces requirements. No PlantUML diagrams were needed for this simple single-process structure.
+The informative flow diagram is in [README](../README.md); no additional diagram introduces requirements. No PlantUML diagrams were needed for this simple structure.
 
 ## Boundaries
 
 | Path | Ownership |
 | --- | --- |
-| `depreciacion.py`, `VERSION`, `requirements.txt` | Authoritative runtime code, version and dependency declaration. |
-| `tests/` | Standard-library regression/CLI and cleanup tests; synthetic observations only. |
+| `depreciation.py`, `lib/`, `VERSION`, `requirements.txt` | Runtime code, version and dependency declaration. |
+| `tests/` | Standard-library regression/CLI, provider and cleanup tests; synthetic observations unless a fixture is explicitly marked as captured data. |
 | `util/` | Reusable development utility; never part of monetary output. |
-| `examples/reference/` | Immutable prior capture including raw cache/sidecars, table and metadata; not active generated files. |
-| `docs/evidence/previous-package/` | Unchanged historical source documentation, not the current authoritative English methodology. |
-| `tmp/`, `target/`, `bin/` | Ignored local/generated directories; never required tracked files. |
-
-No database/schema or migratable state exists. Caches are replaceable downloads, not durable user state. The previous historical snapshot is deliberately preserved, and a new release must not overwrite those original bytes. Any new computed table belongs under `target/` by default; the caller can deliberately choose another location.
+| `examples/` | Explicitly documented reference captures and provenance, not runtime-generated cache. |
+| `docs/evidence/previous-package/` | Unchanged original documentation, not the current authoritative English methodology. |
+| `tmp/`, `target/`, `bin/` | Ignored local/generated directories and files. |
 
 ## Risks and assumptions
 
-- `M3 / real GDP` assumes constant velocity, measures a monetary scenario rather than observed CPI, and may diverge for genuine economic reasons. See REQ-002 and DEC-001.
-- Network availability, geographic composition, published data availability, flags and revisions affect outputs. The original snapshot is reproducible and is not treated as fresh.
-- Cache files and output are not a transactional multiprocess database; concurrent runs should use distinct output paths and cache directories, as documented in [development](DEVELOPMENT.md). No claim of atomic multi-file writes.
+- M3 divided by real GDP assumes constant velocity and is a theoretical monetary scenario, not the observed price index. National/EA monetary measures differ in geography and historical definition; see DEC-004.
+- Provider release lag, changing definitions, revisions, incomplete years and network failures can make model factors unavailable. Historical captured data are distinct from current feeds.
+- Currency and area are reported row by row. Raw source levels are in their published units and are not directly comparable across regimes. Model factors and base-year value are comparable as an explicitly linked scenario.
+- Cache files and output are not a transactional multiprocess database; use separate output/cache paths for concurrent runs, as documented in [development](DEVELOPMENT.md).
