@@ -1,6 +1,6 @@
 # Roadmap
 
-Candidate: historical extension and complete English source ZIP, incorporating the preceding English standalone edition into a new local project copy. No source Git repository existed at inspection; no branch/base commit applies. The initial project and prior standalone artifacts are preserved. The user has explicitly fixed the application version at `0.2.0+m0`.
+TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-008](HANDOUT.md#ham-008--git-checkpoint). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
 
 | ID | Priority | Effort | Task | Dependencies | State | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,3 +16,4 @@ Candidate: historical extension and complete English source ZIP, incorporating t
 | TSK-010 | high | low | Apply user-specified version 0.2.0+m0 to source, documentation, generated reference metadata and ZIP. | TSK-009 | complete | CLI, 51 tests, exact replay CSV comparison, corrected reference metadata and versioned archive checks. |
 | TSK-011 | high | low | Relocate historical source helper into `lib/`, update imports, documentation and ZIP. | TSK-010 | complete | Adapter SHA-256 unchanged, 51 tests passed, both offline replays byte-identical; package contents verified. |
 | TSK-012 | high | medium | Consolidate legacy CLI coverage under the current module name. | TSK-011 | complete | All 18 legacy cases mapped to current tests. The 26 focused tests passed before TSK-014. |
+| TSK-013 | medium | low | Separate Git development instructions from ZIP history. | TSK-011 | complete | [HAM-008](HANDOUT.md#ham-008--git-checkpoint), project verifier and Git checks. |

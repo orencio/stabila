@@ -3,6 +3,7 @@
 ## Unreleased — 2026-12-28
 
 - **TSK-012** Consolidate the redundant Spanish test module into `tests/test_depreciation.py`. Restore unittest discovery and preserve checks for flags, provenance, weights and paths.
+- **TSK-013** Update the requirements, roadmap, handoff and development guide to distinguish earlier ZIP deliveries from the Git checkout.
 
 No breaking changes or migrations.
 

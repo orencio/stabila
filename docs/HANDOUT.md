@@ -2,9 +2,19 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-008 — Git checkpoint
+
+On 2026-12-28 the checkout on `main` at `f1cca2c` was clean before this work. The [changelog](CHANGELOG.md) lists the four changes separately. TSK-012 and TSK-013 cover test consolidation and Git documentation. The original snapshots and existing user output are unchanged.
+
+The user authorised local corrections and autonomous verification for this task. The user subsequently approved four local commits covering TSK-012 through TSK-015 for this task only. No push or publication is authorised.
+
+## Packaging history
+
+HAM-001 through HAM-007 describe earlier packaging work. Their paths, permissions and verification results apply only to those copies.
+
 ## HAM-001 — Candidate identity and continuity
 
-Project setup, 2026-12-28. No prior Git working tree or branch existed in the supplied scratch workspace, and the previous standalone package remains unchanged outside this candidate. New candidate `depreciacion_euro/`; no Git commit, push or publication is authorised. Candidate boundaries: runtime, project docs, cleanup tests/util, reference artifacts and local delivery archive. Source/approval status is derived only from the user's current request and `AGENTS.md`.
+Project setup, 2026-12-28. The supplied scratch workspace was outside Git. The previous standalone package was preserved. The original candidate was `depreciacion_euro/`; no Git commit, push or publication is authorised. Candidate boundaries: runtime, project docs, cleanup tests/util, reference artifacts and local delivery archive. Source/approval status is derived only from the user's current request and `AGENTS.md`.
 
 ## HAM-002 — Previous evidence and no false freshness claim
 
@@ -14,13 +24,13 @@ The supplied reference data and previous Spanish methodology are preserved uncha
 
 The user authorised local preparation of the project and ZIP, not installations, destructive operations, commit or deployment. No approval remains outstanding for archive preparation, and no pending permission has been treated as granted. The ignore request is explicit: `/bin/` is rooted and ignored. `AGENTS.md`, `CLAUDE.md` and the supplied GPL v3 license are preserved from the attachments. New project documentation is written in English. See [DEC-002](decisions/DEC-002/DEC-002.md).
 
-## HAM-004 — Current checkpoint
+## HAM-004 — Initial ZIP checkpoint
 
-All five candidate tasks completed. The 32 integrated tests, static project checks, Git ignore verification, source-evidence comparison and isolated archive extraction/replay passed. The intended delivery is the versioned source ZIP at `target/dist/depreciacion_euro-1.0.1+m0.zip`, excluding generated directories. No branch/base commit applies. The open limitations remain documented in TECHNICAL_DEBT.md. Future changes require the applicable approval gates; the next optional user action is to run the CLI with public network access for refreshed data.
+All five candidate tasks completed. The 32 integrated tests, static project checks, Git ignore verification, source-evidence comparison and isolated archive extraction/replay passed. The intended delivery is the versioned source ZIP at `target/dist/depreciacion_euro-1.0.1+m0.zip`, excluding generated directories. That ZIP was prepared outside Git. The open limitations remain documented in TECHNICAL_DEBT.md. Future changes require the applicable approval gates; the next optional user action is to run the CLI with public network access for refreshed data.
 
 ## HAM-005 — Historical extension candidate
 
-The user approved the full 1975–present range, 1999 monetary regime transition, retained-value orientation and renamed English entry point `depreciation.py`; the previous ZIP and standalone file are preserved. Current candidate is `depreciation_project/`, with no Git branch/base commit or release publication. TSK-006–009 are tracked in ROADMAP.md. Historical provider downloads and parsers have been checked against the public sources. The integrated suite passed 51 tests. A live 1975–1998 run provided all 24 selected-model years; its raw capture was preserved and replayed offline. The prior 2008–2026 data were replayed with retained-value orientation. ECB M3 bridge queries timed out; the exact live overlap remains DEB-005. The authoritative version is `0.2.0+m0`, explicitly specified by the user and recorded in VERSION and REQ-012. The filename change is disclosed in DEC-005/CHANGELOG. No installations, commits, pushes or deployments are authorised.
+The user approved the full 1975–present range, 1999 monetary regime transition, retained-value orientation and renamed English entry point `depreciation.py`; the previous ZIP and standalone file are preserved. The historical extension was prepared in `depreciation_project/`, before import into this repository. TSK-006–009 are tracked in ROADMAP.md. Historical provider downloads and parsers have been checked against the public sources. The integrated suite passed 51 tests. A live 1975–1998 run provided all 24 selected-model years; its raw capture was preserved and replayed offline. The prior 2008–2026 data were replayed with retained-value orientation. ECB M3 bridge queries timed out at that stage. See [DEB-005](TECHNICAL_DEBT.md) for the subsequent verification. The version for that delivery was `0.2.0+m0`, explicitly specified by the user and recorded in VERSION and REQ-012. The filename change is disclosed in DEC-005/CHANGELOG. No installations, commits, pushes or deployments are authorised.
 
 ## HAM-006 — User-specified version correction
 
@@ -28,4 +38,4 @@ The user explicitly established `0.2.0+m0` as the application version. Earlier a
 
 ## HAM-007 — Runtime library layout correction
 
-The user requested `lib/historical_sources.py` for the historical source helper. The importable `lib/` package belongs to runtime code; `util/` still contains development/maintenance tools. TSK-011 is implemented as a corrected local candidate copy in `depreciation_lib_project/`. The explicitly specified `0.2.0+m0` remains unchanged; no release or calculation change is implied. The previous ZIP remains preserved as a prior revision.
+The user requested `lib/historical_sources.py` for the historical source helper. The importable `lib/` package belongs to runtime code; `util/` still contains development/maintenance tools. TSK-011 was implemented as a corrected local candidate copy in `depreciation_lib_project/`. That layout correction retained `0.2.0+m0` and left calculations unchanged. The previous ZIP remains preserved as a prior revision.

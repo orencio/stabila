@@ -1,6 +1,6 @@
 # Requirements
 
-These requirements are derived from the user's preceding project request, the delivered standalone implementation, and the explicit request to generate the project according to `AGENTS.md` and ignore `bin/`. They distinguish established scope from unapproved work; the current candidate is a local, uncommitted project archive.
+These requirements are derived from the user's preceding project request, the delivered standalone implementation, and the explicit request to generate the project according to `AGENTS.md` and ignore `bin/`. ZIP delivery requirements describe the original packaging work. Subsequent development takes place in the Git repository.
 
 | ID | Status | Requirement | Authority / verification |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ These requirements are derived from the user's preceding project request, the de
 | REQ-009 | approved | Chain within-area annual monetary changes, using Spain through 1998 and euro-area growth from 1999, with comparable 1998 overlap; never divide Spanish stock by euro-area stock. Missing periods must not be silently interpolated. | User approved proposed transition; deterministic chain tests. |
 | REQ-010 | approved | Preserve the remaining-value orientation of the English standalone script, with raw source provenance, model exponents and annual availability. | User's preceding approved request; reciprocal and missing-data tests. |
 | REQ-011 | approved | Rename the entry point to `depreciation.py`, revise English methodology, README, test suite and full local ZIP. Retain generated-directory exclusions and prior evidence. | Explicit user request; archive verification. |
-| REQ-012 | approved | Use application version `0.2.0+m0` exactly; do not infer alternate version numbers. | Explicit user correction; `VERSION`, CLI, metadata and archive name checks. |
+| REQ-012 | approved | Use application version `0.2.0+m0` exactly for the historical extension delivery. Do not infer alternate version numbers for that delivery. | Explicit user correction; `VERSION`, CLI, metadata and archive name checks. |
 | REQ-013 | approved | Place the historical-source runtime helper at `lib/historical_sources.py`; keep `lib/` importable and included in the distributable. | Explicit user request; import, archive and replay verification. |
 
 ## Out of scope and constraints

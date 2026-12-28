@@ -3,9 +3,9 @@
 ## Toolchain and source of truth
 
 - Runtime: Python 3.10+ using only standard library, no packages to install (`requirements.txt`); verified Python 3.12.16 on Linux. No dependency installations, restores, upgrades or third-party renderer were run. The available Git version at project creation was 2.56.1.
-- `VERSION` is authoritative, used by `depreciation.py`, request user agent, metadata and archive name. The historical extension is version `0.2.0+m0`, as expressly specified by the user. Prior agent-assigned draft labels are not authorised application versions. The filename change is explicitly requested and documented; no release was published. SemVer numeric precedence ignores build metadata, which here records no migrations (`m0`); there is no database or migration manifest. Previous archives and the prior standalone script were not edited.
+- `VERSION` is authoritative, used by `depreciation.py`, request user agent, metadata and archive name. The historical extension established baseline version `0.2.0+m0`, as expressly specified by the user. Prior agent-assigned draft labels are not authorised application versions. The filename change is explicitly requested and documented; no release was published. SemVer numeric precedence ignores build metadata, which here records no migrations (`m0`); there is no database or migration manifest. Previous archives and the prior standalone script were not edited.
 - No package manager, external build system, lint/format config, type checker or CI is configured. The local checks use built-in unittest, AST parsing and a project/documentation check. Do not claim unconfigured checks have passed; see DEB-002. There are no repository-local required skills specified. If shared skills are added, synchronise `.agents/skills/` and `.claude/skills/`. The Library skill was used for local archive delivery, not as a runtime dependency.
-- There is no supplied `.git/` history or branch. This is a separate local candidate copy; no commit, push, deployment or publication is authorised. Isolated Git fixtures are used only for tests.
+- Work from the Git checkout root. Check the branch and pending changes with `git status -sb` and the base commit with `git log -1 --oneline`. Follow [AGENTS.md](../AGENTS.md) for version increments and approval gates. Tests use isolated Git fixtures.
 
 ## Setup and local launch
 
@@ -57,7 +57,7 @@ with owned_workspace(Path.cwd(), "temporary", "my-job") as workspace:
 
 Close resources before exiting and never reopen/modify sealed workspaces. `temporary` → `tmp/`, `build` → `target/`, `debug` → `tmp/debug/` (or `target/debug/` with `debug_target=True`), `distribution` → `target/dist/`. The guard verifies exact metadata manifests, locks, links and Git protection. Arbitrary uncooperative processes cannot be detected universally. Do not add a marker manually to adopt existing files; reference artifacts are out of scope.
 
-## Verification record
+## Verification record for the original ZIP deliveries
 
 ### Automated and offline checks
 
