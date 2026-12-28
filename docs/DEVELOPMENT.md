@@ -115,6 +115,8 @@ python -B util/cleanup.py --scope all
 git diff --check
 ```
 
+Five cleanup tests initially failed because a directory descriptor opened before production returned an empty listing at sealing, even for a populated directory. The producer now opens a fresh descriptor relative to the locked workspace for the inventory. Older mismatched manifests remain protected. Cleanup verification used disposable test fixtures and a dry run on the checkout.
+
 ### ECB bridge verification
 
 The user reported success with `--timeout 60`. On 2026-12-28 the following CLI runs reproduced that result with the original version and then the new default. Use fresh output and cache paths for independent checks. The timeout applies to each request attempt across all providers. The default allows one retry for transient failures.

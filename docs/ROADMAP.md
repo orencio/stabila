@@ -18,3 +18,4 @@ TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For th
 | TSK-012 | high | medium | Consolidate legacy CLI coverage under the current module name. | TSK-011 | complete | All 18 legacy cases mapped to current tests. The 26 focused tests passed before TSK-014. |
 | TSK-013 | medium | low | Separate Git development instructions from ZIP history. | TSK-011 | complete | [HAM-008](HANDOUT.md#ham-008--git-checkpoint), project verifier and Git checks. |
 | TSK-014 | high | medium | Allow 60 seconds per request by default and verify the ECB overlap. | TSK-007 | complete | [Live check and replay](DEVELOPMENT.md#ecb-bridge-verification), default and override regression, DEB-005 resolved. |
+| TSK-015 | medium | medium | Reopen the pinned workspace for an up-to-date inventory at sealing. | TSK-004 | complete | Five failures reproduced before correction. All 15 cleanup tests passed after correction. |

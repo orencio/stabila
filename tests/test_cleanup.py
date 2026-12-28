@@ -40,6 +40,11 @@ class CleanupTests(unittest.TestCase):
     def paths(self, reports, status):
         return {path for observed, path, _ in reports if observed == status}
 
+    def test_manifest_includes_files_created_during_production(self):
+        path = self.workspace()
+        manifest = json.loads((path / cleaner.MARKER).read_bytes())
+        self.assertEqual(set(manifest["entries"]), {"nested", "nested/payload.txt", "payload.txt"})
+
     def test_dry_run_and_explicit_apply(self):
         path = self.workspace()
         source = self.root / "examples"

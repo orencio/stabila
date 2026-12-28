@@ -4,7 +4,7 @@ Start with [README](../README.md) for user-facing instructions, [requirements](R
 
 ## HAM-008 — Git checkpoint
 
-On 2026-12-28 the checkout on `main` at `f1cca2c` was clean before this work. The [changelog](CHANGELOG.md) lists the four changes separately. TSK-012 and TSK-013 cover test consolidation and Git documentation. The original snapshots and existing user output are unchanged.
+On 2026-12-28 the checkout on `main` at `f1cca2c` was clean before this work. The [changelog](CHANGELOG.md) lists the four changes separately. TSK-012 and TSK-013 cover test consolidation and Git documentation. TSK-014 covers the request timeout and DEB-005 verification. TSK-015 fixes cleanup inventory on filesystems with stale directory listings. All 53 tests and [verification checks](DEVELOPMENT.md#repository-verification) passed. The original snapshots and existing user output are unchanged.
 
 The user authorised local corrections and autonomous verification for this task. The user subsequently approved four local commits covering TSK-012 through TSK-015 for this task only. No push or publication is authorised.
 

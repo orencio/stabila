@@ -203,8 +203,12 @@ def owned_workspace(root: Path, category: str, name: str, *,
         yield root / relative
         _same_entry(parent, name, fd)
         _same_entry(fd, MARKER, marker)
+        # Some filesystems snapshot directory listings when the handle opens.
+        # Reopen the pinned directory after production, keeping the marker locked.
+        with _open_directory(fd, ".", device) as inventory_fd:
+            entries = _snapshot(inventory_fd, device)
         manifest = json.dumps({"format": 1, "identity": _identity(fd),
-                               "entries": _snapshot(fd, device)}, sort_keys=True).encode("utf-8")
+                               "entries": entries}, sort_keys=True).encode("utf-8")
         if len(manifest) > MAX_MANIFEST:
             raise UnsafeWorkspace("ownership manifest exceeds size limit; workspace remains unsealed")
         with os.fdopen(os.dup(marker), "wb") as stream:

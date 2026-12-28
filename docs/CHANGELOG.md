@@ -5,6 +5,7 @@
 - **TSK-012** Consolidate the redundant Spanish test module into `tests/test_depreciation.py`. Restore unittest discovery and preserve checks for flags, provenance, weights and paths.
 - **TSK-013** Update the requirements, roadmap, handoff and development guide to distinguish earlier ZIP deliveries from the Git checkout.
 - **TSK-014 / DEB-005** Increase the CLI request timeout from 25 to 60 seconds per attempt in `depreciation.py` and test explicit overrides. Advance `VERSION` to `0.2.1+m0`. Record the live ECB overlap in the README, methodology, development guide, debt register and historical example guide. Slow requests may wait longer. Calculations, output schema and retry count are unchanged.
+- **TSK-015 / REQ-006** Refresh the directory listing before sealing a disposable workspace in `util/cleanup.py`. Add manifest coverage in `tests/test_cleanup.py`. Existing ownership, lock and deletion checks still apply.
 
 No breaking changes or migrations.
 
