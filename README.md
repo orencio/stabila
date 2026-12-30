@@ -36,7 +36,7 @@ The calculator lives in `html/`. Keep the operator's `data/` directory alongside
 | `html/icon-192.png`, `html/icon-512.png` | Home screen icons displaying S̅, an S with an overline |
 | `data/depreciation.csv` | Annual data maintained independently of the web assets |
 
-Run `python -B util/build_zip.py --web` to create `target/dist/stabila-pwa-0.3.0+m0.zip`. Extract it at the project root of the static site. It already contains the `html/` directory. Supply the CSV separately at `data/depreciation.csv`. The archive builder refuses to overwrite an existing file.
+Run `python -B util/build_zip.py --web` to create `target/dist/stabila-pwa-<version>.zip`, where `<version>` is the full value in [VERSION](VERSION). Extract it at the project root of the static site. It already contains the `html/` directory. Supply the CSV separately at `data/depreciation.csv`. The archive builder refuses to overwrite an existing file.
 
 Open the HTTPS site in the phone browser and use its install or home screen action where supported. The loopback preview above is accessible only on the computer running it. The web app requires no Python runtime on the host. Anyone with access to the site can download the CSV. Keep private files and metadata outside the published files.
 
@@ -81,6 +81,8 @@ Read each row in two directions. The third column holds the euro amount fixed. T
 | 2026 | Pending | Pending | Pending |
 
 These selected years come from the [28 December 2026 calculation](docs/DEVELOPMENT.md#stabila-example-verification). The 1975 row uses retrospective euro equivalents at 166.386 pesetas per euro. Only ten months of M3 were available for 2026. A later download may revise the figures. Quotes are displayed to six decimal places and amounts to two. Each amount uses the full index values in the CSV.
+
+From 2024 to 2025, the euro cost of one STB rose by **2.09%**. An item priced at EUR 1,000 in 2024 would cost EUR 1,020.94 in 2025 at the same modelled value of 398.42 STB. The [annual inflation field](#how-to-read-annual-inflation) reports this rate under the monetary model.
 
 ### Did a product become more expensive?
 
@@ -178,6 +180,12 @@ For a cumulative cost factor F relative to the chosen base year, the result is `
 
 For complete data crossing the monetary transition, the program chains Spanish annual growth through 1998 with euro-area growth from the 1998-to-1999 comparison onward. It does not divide country-level monetary stocks by euro-area levels. A missing annual link leaves subsequent cross-regime results pending. In a wholly historical or wholly euro-era range, a later valid observation can still be compared directly to its base, but annual changes across missing years remain blank. No missing observations are interpolated.
 
+### How to read annual inflation
+
+Read `annual_inflation_pct` for the percentage change in cost since the previous year under the selected `--model`. For example, if the same purchase rises from EUR 100 to EUR 125, inflation is **+25%**. The original EUR 100 now buys 80% as much, so `annual_change_pct` is **−20%**.
+
+With the default `monetary` model, the estimate equals the percentage change in EUR per STB when both annual quotes are available. For observed Spanish consumer price changes, read `cpi_es_change_pct`. Selecting `gross-m3` reports M3 growth without adjusting for real output.
+
 ## Command-line options
 
 | Option | Description | Default |
@@ -187,7 +195,7 @@ For complete data crossing the monetary transition, the program chains Spanish a
 | `--base-year YEAR` | Initial reference year, at least 1975. | `2008` |
 | `--end-year YEAR` | Inclusive final year, between base year and current year. | Current year |
 | `--base-amount EUR` | Positive, finite nominal amount expressed in euros in the base year. | `1000.0` |
-| `--model MODEL` | Primary model for the `equivalent_amount_eur` column. Other available models are also included. | `monetary` |
+| `--model MODEL` | Primary model for `equivalent_amount_eur`, `annual_change_pct` and `annual_inflation_pct`. Other available comparisons are also included. | `monetary` |
 | `--output PATH` | Output file path. Relative paths supplied explicitly are relative to the working directory. | `target/depreciation.csv` or `target/depreciation.json`, next to the script |
 | `--format {csv,json}` | Choose semicolon-delimited CSV or JSON output. | `csv` |
 | `--decimal-comma` | Use a comma as the decimal separator in CSV. Not valid for JSON. | Disabled |
@@ -272,6 +280,7 @@ The principal fields are:
 | `year` | Calendar year. |
 | `equivalent_amount_eur` | Estimated retained value of the unchanged nominal amount, in base-year euros. |
 | `annual_change_pct` | Change in retained value from the immediately preceding year. |
+| `annual_inflation_pct` | Percentage change in the selected model's cost from the immediately preceding year. |
 | `cumulative_change_pct` | Change in retained value from the base year. |
 | `model_value_loss_pct` | Model-implied percentage loss: `100 × (1 − retained_amount/base_amount)`. |
 | `model_index_base100` | Retained-value index with base year 100. |
@@ -279,7 +288,7 @@ The principal fields are:
 | `model`, `indices_used`, `data_status`, `model_flags` | Selected model, applicable retained-value exponents, availability and source flags. |
 | `*_amount_eur` and corresponding `*_index_base100` | Retained-value estimate and index for each independent model. |
 
-The full [results dictionary](docs/METHODOLOGY.md) documents source columns, monthly coverage and velocity diagnostics. CSV uses UTF-8 with a byte-order mark and semicolons, serialising floats to ten significant digits. JSON uses floating-point precision. Missing years are not skipped when calculating annual change.
+The full [results dictionary](docs/METHODOLOGY.md) documents source columns, monthly coverage and velocity diagnostics. CSV uses UTF-8 with a byte-order mark and semicolons, serialising floats to ten significant digits. JSON uses floating-point precision. Both annual rates are blank in CSV and `null` in JSON for the base year or when either year's model estimate is unavailable. The calculation never skips a missing year.
 
 The complete pre-extension reference snapshot and Spanish source methodology are retained as historical evidence. The 1999+ source definitions and retained-value formulas remain those of the previous standalone English script; the new historical regime, distinct CPI comparison and extra provenance fields extend its table schema. The old Spanish CLI names and required-current-amount outputs are not the current interface.
 

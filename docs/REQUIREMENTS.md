@@ -46,6 +46,12 @@ The user approved this browser interface and version `0.3.0+m0` on 2026-12-28. I
 | REQ-021 | approved | Fetch the user-maintained CSV at the project-relative path `data/depreciation.csv`. Prefer current network data and reuse previously cached valid data during interruptions. First use needs connectivity. | User specified the source and refresh model. Verify initial load, updated values, unavailable years and interrupted connections. |
 | REQ-022 | approved | Keep the entire web application in `html/`, including the page, manifest, service worker and installation icons. Preserve the sibling `data/` directory and use `../data/depreciation.csv` from the page. Support the repository prefix on GitHub Pages. | User requested the relocation and identified GitHub Pages as the intended host. Verify both local and project-prefixed URLs, installation resources and archive paths. See [DEC-009](decisions/DEC-009/DEC-009.md). |
 
+## Annual inflation
+
+| ID | Status | Requirement | Authority / verification |
+| --- | --- | --- | --- |
+| REQ-023 | approved | Include the estimated percentage change in cost for each year relative to the preceding year in the annual output of `depreciation.py`. Preserve the existing measures of retained value and the distinction between the monetary scenario and observed prices. | User request on 2026-12-29. Apply REQ-002, REQ-003, REQ-009 and REQ-010 to the selected model. Check consecutive years, gaps and the 1999 transition in CSV and JSON. |
+
 ## Out of scope and constraints
 
 - No unrelated application features, remote repository creation, commit, publication, deployment, dependency installation or unapproved modification of monetary methodology; REQ-008–011 explicitly authorize the historical extension and retained-value interface.

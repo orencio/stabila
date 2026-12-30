@@ -154,6 +154,17 @@ class TestDecoding(unittest.TestCase):
 
 
 class TestModel(unittest.TestCase):
+    def test_annual_inflation_tracks_cost_between_consecutive_years(self):
+        money = {2008: 100, 2009: 125, 2010: 150, 2011: 135, 2012: 135}
+        data = {"m3_index": observations(money),
+                "real_gdp_ea": observations({year: 100 for year in money})}
+        rows = d.make_rows(data, {}, 2008, 2012, 1000, "monetary", 2026)
+        self.assertIsNone(rows[0]["annual_inflation_pct"])
+        self.assertAlmostEqual(rows[1]["annual_change_pct"], -20)
+        for row, expected in zip(rows[1:], (25, 20, -10, 0), strict=True):
+            with self.subTest(year=row["year"]):
+                self.assertAlmostEqual(row["annual_inflation_pct"], expected)
+
     def test_monetary_formula(self):
         data = {"m3_index":observations({2008:100,2009:120,2011:132}),"real_gdp_ea":observations({2008:100,2009:110,2011:120})}
         rows=d.make_rows(data,{},2008,2011,1000,"monetary",2026)
@@ -172,6 +183,7 @@ class TestModel(unittest.TestCase):
                 "real_consumption_es":observations({2008:100,2009:120})}
         row=d.make_rows(data,{},2008,2009,1000,"consumption-deflator",2026)[1]
         self.assertAlmostEqual(row["equivalent_amount_eur"],1000*1.2/1.3)
+        self.assertAlmostEqual(row["annual_inflation_pct"], (1.3 / 1.2 - 1) * 100)
         self.assertAlmostEqual(row["monetary_amount_eur"] / (row["implied_velocity_index_base100"]/100),row["gdp_deflator_ea_amount_eur"])
 
     def test_base_missing_fails(self):
@@ -199,6 +211,7 @@ class TestModel(unittest.TestCase):
         rows=d.make_rows(data,{},1997,2000,1000,"monetary",2026)
         self.assertAlmostEqual(rows[1]["equivalent_amount_eur"],900)
         self.assertAlmostEqual(rows[2]["equivalent_amount_eur"],900*1.05/1.1)
+        self.assertAlmostEqual(rows[2]["annual_inflation_pct"], (1.1 / 1.05 - 1) * 100)
         self.assertAlmostEqual(rows[3]["equivalent_amount_eur"],900*(1.05/1.1)**2)
         self.assertEqual(rows[1]["currency"],"ESP"); self.assertEqual(rows[2]["currency"],"EUR")
         self.assertNotEqual(rows[1]["monetary_area"],rows[2]["monetary_area"])
@@ -209,6 +222,7 @@ class TestModel(unittest.TestCase):
         rows=d.make_rows(data,{},1997,2000,1000,"monetary",2026)
         self.assertAlmostEqual(rows[1]["equivalent_amount_eur"],900)
         self.assertIsNone(rows[2]["equivalent_amount_eur"]); self.assertIsNone(rows[3]["equivalent_amount_eur"])
+        self.assertIsNone(rows[2]["annual_inflation_pct"])
 
     def test_consumption_bridge_same_source_each_increment(self):
         data={"nominal_consumption_es_historical":observations({1997:100000,1998:120000}),
@@ -238,10 +252,14 @@ class TestCLI(unittest.TestCase):
                 rows=list(csv.DictReader(handle,delimiter=";"))
             self.assertEqual(len(rows),4); self.assertEqual(float(rows[0]["equivalent_amount_eur"]),1000)
             self.assertEqual(rows[2]["equivalent_amount_eur"],""); self.assertEqual(rows[3]["annual_change_pct"],"")
+            self.assertAlmostEqual(float(rows[1]["annual_inflation_pct"]), (1.05 / 1.02 - 1) * 100)
+            for index in (0, 2, 3):
+                self.assertEqual(rows[index]["annual_inflation_pct"], "")
             self.assertEqual(rows[3]["data_status"], "provisional_or_flagged")
             meta = json.loads(result.with_suffix(".csv.metadata.json").read_text())
             self.assertEqual(meta["version"], d.VERSION)
             self.assertEqual(meta["pending_years"], [2010])
+            self.assertIn("annual_inflation_pct", meta["annual_inflation_definition"])
             weights = meta["logarithmic_weights"]
             self.assertEqual(weights["m3_index"], -1)
             self.assertEqual(weights["real_gdp_ea"], 1)
@@ -257,11 +275,24 @@ class TestCLI(unittest.TestCase):
 
     def test_mixed_offline_cli(self):
         with temporary_test_directory() as tmp:
-            folder=Path(tmp)/"cache"; install_fixtures(folder,1997,2001,None); result=Path(tmp)/"out.json"
-            rc=invoke(["--base-year","1997","--end-year","2001","--offline","--cache-dir",str(folder),"--output",str(result),"--format","json"])
-            self.assertEqual(rc,0)
-            rows=json.loads(result.read_text()); self.assertEqual(len(rows),5)
-            self.assertAlmostEqual(rows[-1]["equivalent_amount_eur"],1000*(1.02/1.05)**4)
+            folder = Path(tmp) / "cache"
+            install_fixtures(folder, 1997, 2002, short_year=2002)
+            for fmt in ("csv", "json"):
+                with self.subTest(format=fmt):
+                    result = Path(tmp) / f"out.{fmt}"
+                    rc = invoke(["--base-year", "1997", "--end-year", "2002", "--offline",
+                                 "--cache-dir", str(folder), "--output", str(result), "--format", fmt])
+                    self.assertEqual(rc, 0)
+                    if fmt == "json":
+                        rows = json.loads(result.read_text())
+                        self.assertAlmostEqual(rows[4]["equivalent_amount_eur"], 1000 * (1.02 / 1.05)**4)
+                        self.assertIsNone(rows[-1]["annual_inflation_pct"])
+                    else:
+                        with result.open(encoding="utf-8-sig", newline="") as handle:
+                            rows = list(csv.DictReader(handle, delimiter=";"))
+                        self.assertEqual(rows[-1]["annual_inflation_pct"], "")
+                    self.assertEqual(len(rows), 6)
+                    self.assertAlmostEqual(float(rows[2]["annual_inflation_pct"]), (1.05 / 1.02 - 1) * 100)
 
     def test_json_and_model_selection(self):
         with temporary_test_directory() as tmp:
@@ -269,6 +300,8 @@ class TestCLI(unittest.TestCase):
             rc=invoke(["--end-year","2011","--offline","--cache-dir",str(folder),"--output",str(out),"--format","json","--model","hicp-es","--base-amount","2000"])
             self.assertEqual(rc,0); data=json.loads(out.read_text()); self.assertEqual(data[0]["equivalent_amount_eur"],2000)
             self.assertAlmostEqual(data[1]["equivalent_amount_eur"],2000/1.02)
+            self.assertIsNone(data[0]["annual_inflation_pct"])
+            self.assertAlmostEqual(data[2]["annual_inflation_pct"], 2)
             self.assertIsNone(data[2]["monetary_amount_eur"]); self.assertIsNotNone(data[2]["equivalent_amount_eur"])
 
     def test_strict_missing_historic(self):

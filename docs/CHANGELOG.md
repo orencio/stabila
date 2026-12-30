@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1+m0 — 2026-12-29 (unreleased)
+
+- **TSK-021 / REQ-023** Append `annual_inflation_pct` to the CSV and JSON output of `depreciation.py`. It reports the selected model's year-over-year cost change. Document the formula in the metadata, CLI help, README and methodology. Extend `tests/test_depreciation.py` to cover both formats, model selection, missing years and the 1999 transition. Existing fields keep their meanings and positions. Readers that require an exact column count must allow one additional field. No migrations.
+
 ## 0.3.0+m0 — 2026-12-28 (unreleased)
 
 - **TSK-019 / REQ-019–021 / DEC-008** Add the responsive Spanish and English calculator in `html/index.html`, with three linked amounts, two years, a quote chart and validated CSV fallback. Use the approved S̅ symbol in the interface, favicon and installation icons. Provide the manifest and `html/sw.js` for cached access. Add the loopback preview in `util/serve_web.py`, package the web assets in `util/build_zip.py` and test browser behaviour in `tests/test_web.py`. Document use, architecture and verification in the README and project records. The user approved the minor version increment. CLI paths, calculations and migration requirements are unchanged.

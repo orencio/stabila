@@ -8,7 +8,9 @@ the estimated remaining value of the original nominal amount, expressed in
 base-year euros, not the current amount needed to preserve purchasing power.
 If value falls by exactly 1% per year, EUR 1,000 becomes EUR 990 in year one
 and EUR 980.10 in year two. A 1% increase in prices is instead a loss of
-1 - 1/1.01, or approximately 0.9901% of purchasing power.
+1 - 1/1.01, or approximately 0.9901% of purchasing power. The separate
+annual_inflation_pct field measures the selected model's change in cost
+from the previous year.
 """
 from __future__ import annotations
 
@@ -350,6 +352,7 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
         raise DataError(f"Base year {base} lacks required data for model {model!r}")
     rows = []
     prior_amount = None
+    prior_cost_factor = None
     previous_values: dict[str, float | None] = {}
     keys = SOURCE_KEYS
     chain = base < EURO_YEAR <= end
@@ -432,9 +435,12 @@ def make_rows(data: dict[str, dict[int, Observation]], counts: dict[str, dict[in
             "m3_es_stock_months_available": counts.get("m3_stock_es", {}).get(year, 0),
             "m3_ea_index_months_available": counts.get("m3_index", {}).get(year, 0),
             "m3_ea_stock_months_available": counts.get("m3_stock", {}).get(year, 0),
+            "annual_inflation_pct": annual_change(cost_factors[model], prior_cost_factor),
         })
         rows.append(row)
-        prior_amount = result  # Do not skip missing years when calculating year-over-year changes.
+        # Advance even when data are missing so annual rates never span a gap.
+        prior_amount = result
+        prior_cost_factor = cost_factors[model]
         previous_values = raw
     return rows
 
@@ -469,7 +475,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--base-year", type=int, default=2008, help="Base year, 1975 or later (default: 2008).")
     p.add_argument("--end-year", type=int, default=CURRENT_YEAR, help="Last year included (default: current year).")
     p.add_argument("--base-amount", type=float, default=1000.0, help="Euro-denominated reference amount in the base year (hypothetical before 1999; default: 1000).")
-    p.add_argument("--model", choices=MODELS, default="monetary", help="Retained-value model for equivalent_amount_eur (default: monetary). All available comparisons are also produced.")
+    p.add_argument("--model", choices=MODELS, default="monetary",
+                   help="Model for equivalent_amount_eur and annual_inflation_pct (year-over-year cost change). "
+                        "Defaults to monetary. All available comparisons are also produced.")
     p.add_argument("--output", type=Path, help="Path to the CSV or JSON file. Default: target/depreciation.csv or target/depreciation.json next to this script.")
     p.add_argument("--format", choices=("csv", "json"), default="csv", help="Output format (default: semicolon-delimited CSV).")
     p.add_argument("--decimal-comma", action="store_true", help="Use decimal commas in CSV (useful for spreadsheet software with a decimal-comma locale).")
@@ -558,6 +566,11 @@ def main(argv: list[str] | None = None) -> int:
                     "approx_velocity_definition": "Historical Spain nominal GDP in retrospective EUR divided by full-year mean M3 national stock converted at 166.386 ESP/EUR. Modern euro-area nominal GDP divided by M3 stock, both EUR millions. No estimate if either input is absent.",
                     "amount_definition": "Remaining value of the original nominal amount, in base-year euros: base_amount / cumulative cost factor. Before 1999 the euro-denominated reference amount is hypothetical, not a historical euro balance.",
                     "model_index_definition": "Retained-value index: 100 / cumulative cost factor.",
+                    "annual_inflation_definition": (
+                        "annual_inflation_pct = 100 * (F_t / F_(t-1) - 1), where F is the selected model's "
+                        "cumulative cost factor. Unavailable in the base year or if either factor is missing. "
+                        "Monetary estimates assume constant velocity. For gross-m3 this measures M3 growth."
+                    ),
                     "change_definition": "Annual and cumulative changes in retained value; negative means depreciation. Value loss is 100 * (1 - equivalent_amount_eur / base_amount).",
                     "comparison_definition": "monetary_vs_hicp_difference_pct compares the two retained-value factors; raw source changes and the implied velocity diagnostic still use their original definitions.",
                     "frequency": "annual; average of 12 month-end M3 observations",

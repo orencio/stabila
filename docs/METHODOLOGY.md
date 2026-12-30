@@ -1,6 +1,6 @@
 # Euro and peseta monetary depreciation
 
-Technical methodology and data dictionary for the application version in [VERSION](../VERSION). Related approved requirements: [REQ-002, REQ-003, REQ-008, REQ-009, REQ-010 and REQ-011](REQUIREMENTS.md).
+Technical methodology and data dictionary for the application version in [VERSION](../VERSION). Related approved requirements include [REQ-002, REQ-003, REQ-008, REQ-009, REQ-010 and REQ-011](REQUIREMENTS.md) and [REQ-023](REQUIREMENTS.md#annual-inflation).
 
 The original Spanish methodology, version 1.0 dated 2026-12-28, is preserved without modification as [Markdown](evidence/previous-package/METODOLOGIA.md) and [PDF](evidence/previous-package/METODOLOGIA.pdf). These are historical source artifacts from the pre-extension package, using the earlier required-current-amount orientation. The current English interface reports retained value instead.
 
@@ -24,10 +24,15 @@ For cross-regime runs, for each year t beyond the chosen base year b, let `R(k,t
 - `A_t = A_b / F_(model,t)` = retained value in base-year euros.
 - `I_t = 100 / F_(model,t)` = retained-value index, base year 100.
 - `annual_change_pct = 100 × (A_t / A_(t-1) - 1)`.
+- `annual_inflation_pct = 100 × (F_(model,t) / F_(model,t-1) - 1)`.
 - `cumulative_change_pct = 100 × (A_t / A_b - 1)`.
 - `model_value_loss_pct = 100 × (1 - A_t / A_b)` = positive for depreciation, negative for appreciation.
 
 This quantity is the value of the original unchanged nominal amount, **not** the amount needed in year t to maintain purchasing power, which would instead be `A_b × F_(model,t)`. A 1% annual loss of value compounds EUR 1,000 into EUR 990 and then EUR 980.10. A 1% annual cost increase instead leaves `1000/1.01 = 990.099...` for the first year. The base amount and index retain their nominal values in the base year; the annual change there is undefined and cumulative change is zero. Intermediate factors are not rounded.
+
+Annual inflation uses the selected model's unrounded cumulative cost factors for two consecutive calendar years. A positive rate means costs rose and a negative rate means they fell. The rate is undefined in the base year and whenever either factor is missing. The companion metadata records the formula in `annual_inflation_definition`.
+
+For `monetary`, the rate reflects M3 growth relative to real GDP growth. For `gross-m3`, it measures M3 growth alone. For `cpi-es`, it matches the annual change in the Spanish national CPI (`cpi_es_change_pct`) when both rates are available.
 
 ### Stabila conversion
 
@@ -38,6 +43,7 @@ Let `I_t` be the retained-value index in `monetary_index_base100` for year t. Th
 | Quantity | Calculation | Unit |
 | --- | --- | --- |
 | Annual quote | `Q_t = I_2000 / I_t` | EUR per STB |
+| Monetary annual inflation when both quotes exist | `100 × (Q_t / Q_(t-1) - 1)` | % |
 | Value of a nominal euro amount | `STB = EUR_t / Q_t = EUR_t × I_t / I_2000` | STB |
 | Nominal amount for a fixed value | `EUR_t = STB × Q_t = STB × I_2000 / I_t` | EUR in year t |
 
@@ -288,6 +294,7 @@ The legacy snapshot does not contain 1975–1998 historical inputs or Spanish na
 | `year` | Calendar year. |
 | `equivalent_amount_eur` | Original nominal amount's model-estimated retained value in base-year euros. |
 | `annual_change_pct` | Change in retained value from the immediately preceding year; unavailable if either amount is unavailable. |
+| `annual_inflation_pct` | Percentage change in the selected model's cost from the immediately preceding year. |
 | `cumulative_change_pct` | Change in retained value from the base amount. |
 | `model_value_loss_pct` | `100 × (1 − retained_amount/base_amount)`; negative means appreciation. |
 | `model_index_base100` | Selected retained-value factor × 100. |

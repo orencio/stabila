@@ -2,6 +2,12 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-011 — Annual inflation
+
+TSK-021 started on 2026-12-29 from a clean `main` at `9197f5e`, matching `origin/main`. The operator CSV and metadata have been tracked since `0ff704a`. The [CLI candidate](CHANGELOG.md) covers `depreciation.py`, `VERSION` (`0.3.1+m0`), regression tests and related documentation. The test and documentation contributions were prepared in parallel and integrated with the CLI.
+
+The [verification record](DEVELOPMENT.md#annual-inflation-verification) covers the 57 passing tests, offline checks and browser refresh. On 2026-12-30 the user authorised committing and pushing all pending changes to `origin/main`, including this CLI update. The calculator help link and the operator's data refresh are separate changes in the same push.
+
 ## HAM-010 — Web calculator
 
 TSK-019 and its TSK-020 layout revision began on `main` at `13cf9c5` on 2026-12-28. The only pre-existing local changes were the user's untracked CSV and metadata under `data/`. Both remain outside the candidate. The user approved the calculator and version `0.3.0+m0`. The user authorised one commit and push to `origin/main` for TSK-019 and TSK-020. This approval excludes deployment and the operator data.

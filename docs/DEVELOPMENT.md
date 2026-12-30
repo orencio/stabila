@@ -17,7 +17,7 @@ The browser resolves `../data/depreciation.csv` relative to `html/index.html`. K
 python -B util/build_zip.py --web
 ```
 
-This creates `target/dist/stabila-pwa-0.3.0+m0.zip` with five assets under `html/`. Extract at the site project root and add `data/depreciation.csv` separately. Previous local `stabila-web` archives used a flat layout and cannot reproduce the new paths. The default `python -B util/build_zip.py` still packages the complete source tree under its original prefix. Both read `VERSION`, verify CRC and refuse existing destinations. The web archive needs the operator's separately supplied CSV. For mobile installation, see the [browser installation requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) and [service worker registration requirements](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register).
+This creates `target/dist/stabila-pwa-<version>.zip` with five assets under `html/`. The filename uses the full value in [VERSION](../VERSION). Extract at the site project root and add `data/depreciation.csv` separately. Previous local `stabila-web` archives used a flat layout and cannot reproduce the new paths. The default `python -B util/build_zip.py` still packages the complete source tree under its original prefix. Both read `VERSION`, verify CRC and refuse existing destinations. The web archive needs the operator's separately supplied CSV. For mobile installation, see the [browser installation requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) and [service worker registration requirements](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register).
 
 ### Preview and checks
 
@@ -180,6 +180,8 @@ The 1999 amount matched the 1998 retained amount multiplied by the euro-area rea
 
 ## Stabila example verification
 
+The byte comparison below describes the original schema. For the extended schema, compare the pre-existing fields as in [annual inflation verification](#annual-inflation-verification).
+
 The [README examples](../README.md#annual-stabila-values) use the local `data/depreciation.csv` generated on 2026-12-28 at 15:46:35 UTC by version `0.2.1+m0`. The companion metadata reports a 1975 base, EUR 1,000, model `monetary`, end year 2026 and no warnings. The CSV SHA-256 was `198f8800153023a60e2aec5c47a82b95bd2ff7569863e457e9a62257c0fc35c8`. The input pair belongs to the user and is outside the source archive. The bundled reference captures omit 2000.
 
 To reproduce the check, use a separate project copy with a fresh `data/` directory. For this verification the isolated copy at `tmp/stabila-docs-check/` contained `depreciation.py`, `VERSION` and the runtime `lib/` package. The sibling `tmp/cache_depreciation/` contained the matching raw responses and receipts. Run from the isolated copy only. An existing CSV and metadata at the destination would be overwritten.
@@ -200,3 +202,25 @@ git diff --check
 The offline replay produced a byte-identical CSV. The online download example was checked via that replay to preserve the original inputs. A fresh online run can produce revised data. The [README Python example](../README.md#calculate-stb-from-the-csv) returned exactly 1,000 STB for EUR 1,000 in 2000 and 390.25 STB in 2025. The reverse query returned EUR 2,562.46 for 1,000 STB in 2025. The example rejected the blank 2026 index. Decimal arithmetic confirmed all ten table rows, the three product prices and round trips for all 51 available years.
 
 These are checks of the documented formulas and existing data producer. The planned converter and default path change are tracked separately in [TSK-017 and TSK-018](ROADMAP.md).
+
+## Annual inflation verification
+
+On 2026-12-29, all 57 tests passed on Linux with Python 3.13.18, including 28 CLI and calculation tests and both Chromium tests. The project verifier, Python syntax checks and `git diff --check` passed. No repository skills are required.
+
+Run the [repository checks](#repository-verification) and the commands below from the checkout root. Use fresh output paths to preserve earlier results. The first two replays require the local cache for the exact 1975–2026 queries. The other two use the bundled captures.
+
+```bash
+python -B -m unittest discover -s tests -p test_depreciation.py -v
+python -B depreciation.py --base-year 1975 --end-year 2026 --model monetary --offline --strict --cache-dir tmp/cache_depreciation --output target/annual-inflation/depreciation.csv
+python -B depreciation.py --base-year 1975 --end-year 2026 --model monetary --offline --strict --cache-dir tmp/cache_depreciation --format json --output target/annual-inflation/depreciation.json
+python -B depreciation.py --base-year 1975 --end-year 1998 --offline --strict --cache-dir examples/historical_reference/cache --output target/annual-inflation/historical-replay.csv
+python -B depreciation.py --base-year 2008 --end-year 2026 --offline --strict --cache-dir examples/reference/cache --output target/annual-inflation/modern-replay.csv
+```
+
+The full replay preserved all 85 existing columns in all 52 rows of the [operator snapshot](#stabila-example-verification). The new last field held 50 annual rates from 1976 through 2025. It was empty in CSV and `null` in JSON for the base year and incomplete 2026. The 1999 rate used the 1998 and 1999 euro-area observations. A separate check against consecutive source values covered all seven models, a different base amount and `--decimal-comma`.
+
+The historical replay preserved the original fields in all 24 rows. The modern replay matched the 17 annual cost changes in the earlier Spanish table within 0.00000001 percentage points. The expected warning about missing optional national CPI applied only to the older modern cache.
+
+In a separate loopback check, Chromium loaded the original CSV and refreshed to the extended CSV at both the English local path and the Spanish project-prefixed path. EUR 1,000 in 2024 remained 398.42 STB and EUR 1,020.94 in 2025. The 2026 option stayed disabled. The application shell was unchanged.
+
+The [source archive](#hygiene-and-packaging-checks) and [web archive](#web-distribution) were built in an isolated copy. Both filenames preserved `0.3.1+m0`. CRC and content comparisons passed for all 81 source files and five web assets. The extracted CLI reproduced the full CSV and JSON tables byte for byte.
