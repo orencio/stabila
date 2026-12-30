@@ -45,6 +45,8 @@ The [calculator](../html/index.html) contains the responsive layout, CSS, JavaSc
 
 The last amount the user edited remains fixed when either year changes. Editing EUR in year A or B sets the STB amount by dividing by that year's EUR per STB quote. Editing STB sets the common amount directly. The calculator multiplies that amount by each other applicable quote to update the remaining EUR fields. All calculations run in the browser.
 
+The [help dialog](REQUIREMENTS.md#calculator-help) links to the repository root using a standard external anchor. The label and new-tab description use the page's language. Opening the link sends neither the referring URL nor the calculator inputs to GitHub. The service worker caches only the local application shell.
+
 ### Data and offline access
 
 1. On startup, manual refresh or reconnection, the page requests `../data/depreciation.csv` from the sibling `data/` directory. The user maintains this file separately. The browser needs neither the metadata nor access to the original providers.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2+m0 — 2026-12-30 (unreleased)
+
+- **TSK-022 / REQ-024** Add a bilingual link to the [Stabila repository](https://github.com/orencio/stabila) above the close button in the calculator's help dialog. Update the shell cache in `html/sw.js` and the browser checks in `tests/test_web.py`. The external page opens separately. Conversion formulas, local storage and migration requirements are unchanged.
+
 ## 0.3.1+m0 — 2026-12-29 (unreleased)
 
 - **TSK-021 / REQ-023** Append `annual_inflation_pct` to the CSV and JSON output of `depreciation.py`. It reports the selected model's year-over-year cost change. Document the formula in the metadata, CLI help, README and methodology. Extend `tests/test_depreciation.py` to cover both formats, model selection, missing years and the 1999 transition. Existing fields keep their meanings and positions. Readers that require an exact column count must allow one additional field. No migrations.

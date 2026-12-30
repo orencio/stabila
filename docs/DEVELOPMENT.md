@@ -39,6 +39,12 @@ git diff --check
 
 A static test checks asset locations and manifest URLs in `tests/test_web.py`. The two browser tests run when `chromium` or `chromium-browser` is available. Otherwise unittest reports skips. They serve synthetic CSVs from an isolated subdirectory on an ephemeral loopback port and use temporary browser profiles under `tmp/tests/`. The tests cover both languages, narrow and wide layouts, unrounded conversions, all three inputs, years, reset, invalid amounts, decimal commas, quoted fields, pending values, data refresh, rejected replacement and cached recovery. They exclude the service worker to test CSV recovery independently.
 
+### Help link verification on 2026-12-30
+
+The [focused browser tests](#preview-and-checks) open **How it works** at 360 and 1100 CSS pixels in both languages. They check the exact repository URL, translated text, accessible new-tab description, focus, layout, link attributes and unchanged amounts after closing. The tests keep external navigation disabled.
+
+A separate check in Chromium 159 on Linux used the operator's 30 December CSV on loopback. At 320, 390 and 1280 CSS pixels, the dialog opened at its heading. Tab reached the repository link and Escape closed the dialog. After an online visit, an offline reload recovered the cached shell (`0.3.2+m0`) and annual data at both `/html/` and `/stabila/html/`. Opening the external repository still requires connectivity. These checks used browser emulation.
+
 ### PWA verification on 2026-12-28
 
 All 56 tests passed on Linux with Python 3.13.18, including both Chromium tests. The project verifier matched nine decisions and checked links in 21 documents. With Chromium 159 on Linux the calculator loaded the user-maintained CSV at `/html/` and under the simulated GitHub Pages prefix `/stabila/html/`. The worker scope followed the page directory in both runs. The CSV was retrieved from `/data/depreciation.csv` and `/stabila/data/depreciation.csv`, respectively. Desktop and mobile emulation at 1280, 390 and 320 CSS pixels showed no horizontal page overflow. The browser reported no installability errors and an active service worker. After an online visit, network emulation was switched offline and the page reloaded. It reported cached data, with EUR 1,000 in 2000 equal to 1,000 STB and EUR 2,562.46 in 2025. The 2026 row was pending. A physical phone installation and a public HTTPS deployment were not tested.

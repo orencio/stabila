@@ -52,6 +52,12 @@ The user approved this browser interface and version `0.3.0+m0` on 2026-12-28. I
 | --- | --- | --- | --- |
 | REQ-023 | approved | Include the estimated percentage change in cost for each year relative to the preceding year in the annual output of `depreciation.py`. Preserve the existing measures of retained value and the distinction between the monetary scenario and observed prices. | User request on 2026-12-29. Apply REQ-002, REQ-003, REQ-009 and REQ-010 to the selected model. Check consecutive years, gaps and the 1999 transition in CSV and JSON. |
 
+## Calculator help
+
+| ID | Status | Requirement | Authority / verification |
+| --- | --- | --- | --- |
+| REQ-024 | approved | Link to the [repository root](https://github.com/orencio/stabila) for calculation details from the calculator's help dialog, directly above the close button. Match the interface language, show an external-link icon and open the destination in a new tab. | User approved the placement on 2026-12-30 and specified the exact repository URL. Check the link, keyboard access and layout in Spanish and English under REQ-019. |
+
 ## Out of scope and constraints
 
 - No unrelated application features, remote repository creation, commit, publication, deployment, dependency installation or unapproved modification of monetary methodology; REQ-008–011 explicitly authorize the historical extension and retained-value interface.

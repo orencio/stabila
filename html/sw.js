@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `stabila-shell:${encodeURIComponent(scope)}:`;
-const cacheName = `${prefix}0.3.0+m0`;
+const cacheName = `${prefix}0.3.2+m0`;
 const index = new URL("index.html", scope).href;
 const shell = new Set(
   ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"]

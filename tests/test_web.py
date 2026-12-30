@@ -65,11 +65,6 @@ window.onload = async () => {
         check(app.querySelector('link[rel="apple-touch-icon"]').href === base + "icon-192.png",
               "Incorrect home screen icon path");
         check(app.documentElement.lang === language, "Incorrect language");
-        for (const width of [360, 1100]) {
-            frame.width = width;
-            check(app.documentElement.scrollWidth <= app.documentElement.clientWidth,
-                  "Overflow at " + width);
-        }
         check(field("yearA").value === "2000" && field("yearB").value === "2025",
               "Incorrect default years");
         amounts(1000, 1000, 2500);
@@ -79,6 +74,36 @@ window.onload = async () => {
 
         edit("eurA", "40.12");
         amounts(40.12, 40.12, 100.30);
+        const label = language === "es" ? "Más información sobre el cálculo en GitHub"
+                                        : "Learn more about the calculation on GitHub";
+        for (const width of [360, 1100]) {
+            frame.width = width;
+            check(app.documentElement.scrollWidth <= app.documentElement.clientWidth,
+                  "Overflow at " + width);
+            field("help").click();
+            const dialog = field("about");
+            const bounds = dialog.getBoundingClientRect();
+            check(dialog.open && bounds.left >= 0 && bounds.right <= width &&
+                  dialog.scrollWidth <= dialog.clientWidth, "Help does not fit at " + width);
+            check(app.activeElement === field("aboutTitle"), "Help should open at its heading");
+            const link = dialog.querySelector("a[href]");
+            check(link?.href === "https://github.com/orencio/stabila" &&
+                  link.innerText.trim() === label, "Incorrect calculation link");
+            check(link.target === "_blank" && link.relList.contains("noopener") &&
+                  link.relList.contains("noreferrer"), "Incorrect external link attributes");
+            check(link.querySelector('svg[aria-hidden="true"]'), "Missing decorative icon");
+            const hint = field(link.getAttribute("aria-describedby"));
+            check(hint?.textContent === (language === "es" ? "Se abre en una pestaña nueva." : "Opens in a new tab."),
+                  "Missing localised new-tab description");
+            link.focus();
+            check(link.tabIndex >= 0 && app.activeElement === link, "Cannot focus help link");
+            const close = dialog.querySelector('form[method="dialog"] button');
+            check(link.getBoundingClientRect().bottom <= close.getBoundingClientRect().top,
+                  "Help link must appear above Close");
+            close.click();
+            check(!dialog.open, "Help did not close");
+            amounts(40.12, 40.12, 100.30);
+        }
         edit("yearA", "2008");
         amounts(40.12, 32.10, 80.24);  // Compute B from unrounded 32.096 STB.
         edit("yearA", "2000");

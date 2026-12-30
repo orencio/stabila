@@ -2,6 +2,10 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-012 — Calculator help
+
+TSK-022 follows the CLI commit `8fbff33` on `main`. On 2026-12-30 the user specified the repository root for the bilingual help link and authorised committing and pushing all pending changes to `origin/main`. The [web change](CHANGELOG.md) covers the page, shell cache, `VERSION`, documentation and browser tests prepared in parallel. See [help link verification](DEVELOPMENT.md#help-link-verification-on-2026-12-30). The operator's two modified data files are reserved for a separate snapshot commit before the push.
+
 ## HAM-011 — Annual inflation
 
 TSK-021 started on 2026-12-29 from a clean `main` at `9197f5e`, matching `origin/main`. The operator CSV and metadata have been tracked since `0ff704a`. The [CLI candidate](CHANGELOG.md) covers `depreciation.py`, `VERSION` (`0.3.1+m0`), regression tests and related documentation. The test and documentation contributions were prepared in parallel and integrated with the CLI.

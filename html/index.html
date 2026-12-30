@@ -84,6 +84,9 @@ dialog{max-width:min(440px,92vw);border:none;border-radius:23px;padding:27px;col
 dialog::backdrop{background:#10173473}
 dialog h2{font-size:24px;letter-spacing:-.03em}
 dialog p{margin:16px 0;color:#455272}
+dialog p:last-of-type{margin-bottom:4px}
+dialog a{display:block;min-height:44px;padding:10px 0;margin-bottom:6px;color:var(--blue);font-size:14px;font-weight:600;text-underline-offset:3px;text-wrap:balance}
+dialog a .i{display:inline-block;width:16px;height:16px;vertical-align:-3px}
 dialog button{width:100%;color:white;background:var(--blue);border-radius:12px}
 dialog button:hover:enabled{background:#2434a8;color:white}
 @media(max-width:850px){
@@ -183,8 +186,12 @@ dialog button:hover:enabled{background:#2434a8;color:white}
  <noscript>Activa JavaScript para usar Stabila. Enable JavaScript to use Stabila.</noscript>
 </main>
 <dialog id="about" aria-labelledby="aboutTitle">
- <h2 id="aboutTitle" data-text="help"></h2>
+ <h2 id="aboutTitle" data-text="help" tabindex="-1" autofocus></h2>
  <p data-text="definition"></p><p data-text="explain"></p><p data-text="caveat"></p><p data-text="offline"></p>
+ <span id="newTab" data-text="newTab" hidden></span>
+ <a href="https://github.com/orencio/stabila" target="_blank" rel="noopener noreferrer" aria-describedby="newTab">
+  <span data-text="learn"></span>&nbsp;<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+ </a>
  <form method="dialog"><button data-text="close"></button></form>
 </dialog>
 <script>
@@ -202,6 +209,7 @@ const text = es ? {
   explain:"Puedes editar cualquiera de los tres importes. Al cambiar de año se mantiene el último importe editado. El porcentaje del gráfico muestra el cambio del precio en euros de 1 STB del primer año al segundo.",
   caveat:"El modelo compara M3 con el PIB real a velocidad constante. Puede diferir del IPC. Antes de 1999 se usan euros equivalentes a 166,386 pesetas por euro.",
   offline:"La primera consulta necesita conexión. Si falla la actualización, se usa la última copia válida disponible. Los años sin índice aparecen desactivados.",
+  learn:"Más información sobre el cálculo en GitHub", newTab:"Se abre en una pestaña nueva.",
   close:"Entendido", chart:"Euros por STB", failed:"No se pudo actualizar", noSave:"Sin almacenamiento local"
 } : {
   title:"Value calculator", intro:"Edit any amount or change the years to compare their value.",
@@ -214,6 +222,7 @@ const text = es ? {
   explain:"Edit any of the three amounts. Changing a year keeps the last amount you edited fixed. The chart percentage shows how the euro price of 1 STB changed from the first year to the second.",
   caveat:"The model compares M3 with real GDP at constant velocity. It can differ from CPI. Before 1999 the conversion uses 166.386 pesetas per euro.",
   offline:"The first visit requires a connection. If a refresh fails, the last valid data are used when available. Years without an index are disabled.",
+  learn:"Learn more about the calculation on GitHub", newTab:"Opens in a new tab.",
   close:"Got it", chart:"Euros per STB", failed:"Refresh failed", noSave:"Local storage unavailable"
 };
 document.documentElement.lang = es ? "es" : "en";

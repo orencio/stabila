@@ -14,6 +14,8 @@ The project uses the growth of broad money (M3) relative to real GDP, assuming c
 
 The chart tracks the euro value of one STB from the first year to the second. Its percentage describes the change in that quote. The calculator uses unrounded ratios to update amounts and displays two decimal places. It uses Spanish for Spanish browser locales and English otherwise.
 
+Open **How it works** and select **Learn more about the calculation on GitHub** above **Got it**. The link opens the [Stabila repository](https://github.com/orencio/stabila) in a new tab, leaving your calculation open. The help text and link follow the interface language. Visiting GitHub requires an internet connection.
+
 ### Run locally
 
 Place the annual CSV in `data/depreciation.csv` or [generate it](#prepare-a-stabila-input-file). From the repository root, start the Python 3.10+ preview server.
