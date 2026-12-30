@@ -40,7 +40,7 @@ The calculator lives in `html/`. Keep the operator's `data/` directory alongside
 
 Run `python -B util/build_zip.py --web` to create `target/dist/stabila-pwa-<version>.zip`, where `<version>` is the full value in [VERSION](VERSION). Extract it at the project root of the static site. It already contains the `html/` directory. Supply the CSV separately at `data/depreciation.csv`. The archive builder refuses to overwrite an existing file.
 
-Open the HTTPS site in the phone browser and use its install or home screen action where supported. The loopback preview above is accessible only on the computer running it. The web app requires no Python runtime on the host. Anyone with access to the site can download the CSV. Keep private files and metadata outside the published files.
+Open the HTTPS site in the phone browser and use its install or home screen action where supported. The loopback preview above is accessible only on the computer running it. The web app requires no Python runtime on the host. Anyone with access to the site can download the CSV. The browser only needs the CSV and the five assets in `html/`.
 
 ### GitHub Pages paths
 
@@ -55,7 +55,7 @@ These paths assume the repository layout is preserved. The calculator entry poin
 
 The page resolves `../data/depreciation.csv` from `/stabila/html/`, keeping the repository prefix. The manifest, worker and icons resolve within the page directory. See [DEC-009](docs/decisions/DEC-009/DEC-009.md) for the layout decision.
 
-The CSV must be included in the published files. Untracked data and local ZIPs do not appear on Pages automatically. Branch publishing can expose other files in the publishing directory. A dedicated Pages artifact can limit the site to `html/` and the public CSV.
+The repository tracks the operator's CSV and its companion metadata. Publishing the branch root can also expose the metadata, including local cache paths. Review these paths before publishing a new snapshot. A dedicated Pages artifact can limit the site to `html/` and the public CSV.
 
 ### Refresh the data
 
@@ -82,7 +82,7 @@ Read each row in two directions. The third column holds the euro amount fixed. T
 | 2025 | 2.562461 | 390.25 | 2,562.46 |
 | 2026 | Pending | Pending | Pending |
 
-These selected years come from the [28 December 2026 calculation](docs/DEVELOPMENT.md#stabila-example-verification). The 1975 row uses retrospective euro equivalents at 166.386 pesetas per euro. Only ten months of M3 were available for 2026. A later download may revise the figures. Quotes are displayed to six decimal places and amounts to two. Each amount uses the full index values in the CSV.
+These selected years come from the [30 December 2026 calculation](docs/DEVELOPMENT.md#operator-snapshot-verification). The 1975 row uses retrospective euro equivalents at 166.386 pesetas per euro. The 2026 estimate is pending because M3 data are available only from January through November. A later download may revise the figures. Quotes are displayed to six decimal places and amounts to two. Each amount uses the full index values in the CSV.
 
 From 2024 to 2025, the euro cost of one STB rose by **2.09%**. An item priced at EUR 1,000 in 2024 would cost EUR 1,020.94 in 2025 at the same modelled value of 398.42 STB. The [annual inflation field](#how-to-read-annual-inflation) reports this rate under the monetary model.
 
@@ -110,7 +110,7 @@ Let `I_t` be the `monetary_index_base100` value for year `t`. Read **both years 
 | How many STB does an amount in euros represent? | `STB = EUR / Q_t` |
 | How many euros represent a given STB amount? | `EUR = STB × Q_t` |
 
-For 2025 the quote is `11.09267076 / 4.328912387 ≈ 2.562461` EUR per STB. For 2000 the two indices are identical, so the quote is exactly one. The CSV's base year sets the index scale. The year 2000 fixes the meaning of STB. See the [derivation and availability rules](docs/METHODOLOGY.md#stabila-conversion).
+For 2025 the quote is `11.09267076 / 4.328912334 ≈ 2.562461` EUR per STB. For 2000 the two indices are identical, so the quote is exactly one. The CSV's base year sets the index scale. The year 2000 fixes the meaning of STB. See the [derivation and availability rules](docs/METHODOLOGY.md#stabila-conversion).
 
 If you already have `data/depreciation.csv`, this Python example reads it locally without downloading or writing anything. Set `year` to the desired year.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-012](HANDOUT.md#ham-012--calculator-help). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
+TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For the current Git checkpoint see [HAM-013](HANDOUT.md#ham-013--operator-data-refresh). The historical extension established the `0.2.0+m0` baseline under [REQ-012](REQUIREMENTS.md).
 
 | ID | Priority | Effort | Task | Dependencies | State | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -26,3 +26,4 @@ TSK-001 through TSK-011 record the earlier standalone and ZIP deliveries. For th
 | TSK-020 | high | medium | Move the complete PWA into `html/` while retaining the operator CSV in `data/`. | TSK-019 | complete | [REQ-022](REQUIREMENTS.md#approved-web-calculator), [DEC-009](decisions/DEC-009/DEC-009.md), [preview and Pages path checks](DEVELOPMENT.md#web-calculator), archive layout checks. |
 | TSK-021 | high | medium | Report year-over-year inflation for the selected model while preserving the retained-value output. | TSK-007 | complete | [REQ-023](REQUIREMENTS.md#annual-inflation), [calculations and CLI tests](../tests/test_depreciation.py), [offline replays and web compatibility](DEVELOPMENT.md#annual-inflation-verification). |
 | TSK-022 | medium | low | Add a localised repository link for calculation details in the help dialog. | TSK-020 | complete | [REQ-024](REQUIREMENTS.md#calculator-help), [browser checks](DEVELOPMENT.md#help-link-verification-on-2026-12-30). |
+| TSK-023 | medium | low | Verify the operator's 30 December CSV and metadata and refresh the worked examples. | TSK-021 | complete | [Snapshot replay](DEVELOPMENT.md#operator-snapshot-verification), [annual values](../README.md#annual-stabila-values) and [conversion examples](METHODOLOGY.md#stabila-conversion). |

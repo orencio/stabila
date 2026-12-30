@@ -2,6 +2,12 @@
 
 Start with [README](../README.md) for user-facing instructions, [requirements](REQUIREMENTS.md) for approved scope and [decision index](DECISIONS.md) for rationale. [Methodology](METHODOLOGY.md) explains the calculation and [development](DEVELOPMENT.md) records toolchains and exact verification. [Roadmap](ROADMAP.md) tracks work; [technical debt](TECHNICAL_DEBT.md) tracks unresolved limitations and [changelog](CHANGELOG.md) captures completed changes.
 
+## HAM-013 — Operator data refresh
+
+TSK-023 follows `4cb43a1` on `main`. The two pending files in `data/` came from the user. Their original bytes were checked against the local cache and preserved. The separate [data change](CHANGELOG.md) includes the revised examples and [snapshot verification](DEVELOPMENT.md#operator-snapshot-verification). The independent data review confirmed the updated 2025 denominator and the pending 2026 estimate.
+
+On 2026-12-30 the user authorised the three commits for TSK-021–023 and their push to `origin/main` from `9197f5e`. The final checks cover all three changes and the remote branch after the push. Future data refreshes remain with the operator.
+
 ## HAM-012 — Calculator help
 
 TSK-022 follows the CLI commit `8fbff33` on `main`. On 2026-12-30 the user specified the repository root for the bilingual help link and authorised committing and pushing all pending changes to `origin/main`. The [web change](CHANGELOG.md) covers the page, shell cache, `VERSION`, documentation and browser tests prepared in parallel. See [help link verification](DEVELOPMENT.md#help-link-verification-on-2026-12-30). The operator's two modified data files are reserved for a separate snapshot commit before the push.

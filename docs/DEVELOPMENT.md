@@ -184,11 +184,25 @@ The checks matched the SHA-256 receipts to the downloaded responses, verified th
 
 The 1999 amount matched the 1998 retained amount multiplied by the euro-area real GDP growth factor and divided by the euro-area M3 index growth factor. Of 52 rows, 51 had monetary estimates. Only 2026 was pending, with ten months in both ECB series. These checks resolve [DEB-005](TECHNICAL_DEBT.md). The [methodological limitations](METHODOLOGY.md) still apply.
 
+## Operator snapshot verification
+
+The [README examples](../README.md#annual-stabila-values) use the 2026-12-30 snapshot generated at 17:45:46 UTC by `0.3.1+m0`. Its CSV SHA-256 is `8618291e4ae282b402215f72caabd95fdf87117772c0df5c92a333f82cb1a55f`. The two ECB M3 series cover January through November 2026. The model requires all twelve months, so 2025 is the latest usable year. The revised 2025 monetary index leaves the displayed quotes and amounts unchanged at the precision in the table.
+
+The following commands require the matching 14 responses and receipts in the local cache. Use a fresh output directory for each replay. Run the comparison from the Git checkout, which includes the operator data. The ZIP archives omit these files.
+
+```bash
+python -B depreciation.py --base-year 1975 --end-year 2026 --model monetary --offline --strict --cache-dir tmp/cache_depreciation --output target/snapshot-2026-12-30/depreciation.csv
+cmp data/depreciation.csv target/snapshot-2026-12-30/depreciation.csv
+git -c core.whitespace=cr-at-eol diff --check -- data/depreciation.csv
+```
+
+The replay with `0.3.2+m0` matched all 52 rows byte for byte. All 14 source digests matched the operator metadata. The 50 inflation rates agreed with adjacent monetary indices to within 0.0000001 percentage points. The metadata preserves the generating version, timestamp, retrieval mode and cache paths. The CSV writer uses CRLF, so the whitespace check treats the carriage return as part of the line ending.
+
 ## Stabila example verification
 
 The byte comparison below describes the original schema. For the extended schema, compare the pre-existing fields as in [annual inflation verification](#annual-inflation-verification).
 
-The [README examples](../README.md#annual-stabila-values) use the local `data/depreciation.csv` generated on 2026-12-28 at 15:46:35 UTC by version `0.2.1+m0`. The companion metadata reports a 1975 base, EUR 1,000, model `monetary`, end year 2026 and no warnings. The CSV SHA-256 was `198f8800153023a60e2aec5c47a82b95bd2ff7569863e457e9a62257c0fc35c8`. The input pair belongs to the user and is outside the source archive. The bundled reference captures omit 2000.
+The original examples used the local `data/depreciation.csv` generated on 2026-12-28 at 15:46:35 UTC by version `0.2.1+m0`. The companion metadata reports a 1975 base, EUR 1,000, model `monetary`, end year 2026 and no warnings. The CSV SHA-256 was `198f8800153023a60e2aec5c47a82b95bd2ff7569863e457e9a62257c0fc35c8`. The input pair belongs to the user and is outside the source archive. The bundled reference captures omit 2000.
 
 To reproduce the check, use a separate project copy with a fresh `data/` directory. For this verification the isolated copy at `tmp/stabila-docs-check/` contained `depreciation.py`, `VERSION` and the runtime `lib/` package. The sibling `tmp/cache_depreciation/` contained the matching raw responses and receipts. Run from the isolated copy only. An existing CSV and metadata at the destination would be overwritten.
 

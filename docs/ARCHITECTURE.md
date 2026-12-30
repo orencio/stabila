@@ -62,7 +62,7 @@ The [help dialog](REQUIREMENTS.md#calculator-help) links to the repository root 
 | `html/` | Calculator, installation assets and offline shell. |
 | `tests/` | Standard-library regression/CLI, provider and cleanup tests; synthetic observations unless a fixture is explicitly marked as captured data. |
 | `util/` | Reusable development utility; never part of monetary output. |
-| `data/` | Local input for subsequent calculations. Outside the source ZIP and cleanup utility scopes. |
+| `data/` | Tracked operator CSV and companion metadata for subsequent calculations. The browser fetches only the CSV. Both files stay outside the ZIP archives and cleanup utility scopes. |
 | `examples/` | Explicitly documented reference captures and provenance, not runtime-generated cache. |
 | `docs/evidence/previous-package/` | Unchanged original documentation, not the current authoritative English methodology. |
 | `tmp/`, `target/`, `bin/` | Ignored local/generated directories and files. |
